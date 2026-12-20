@@ -10,6 +10,7 @@ App web de un solo archivo para recibir cajas de carne en terreno con el celular
 
 ## Publicación
 GitHub Pages: *Settings → Pages → Deploy from a branch → `main` / `(root)`*.
+Dominio: https://agroscan.avaldiviai.cl (registro DNS CNAME `agroscan` → `valdiviaanibal-sys.github.io`).
 Al abrirla en https se puede **instalar como app** y funciona sin internet.
 
 ## Importante
