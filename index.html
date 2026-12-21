@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script>if ("serviceWorker" in navigator && location.protocol === "https:") addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
+<script>if ("serviceWorker" in navigator && location.protocol === "https:") addEventListener("load", () => navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((r) => r.update()).catch(() => {}));</script>
 <title>AGROSCAN · Recepción de cajas</title>
 <style>
 :root{
@@ -914,6 +914,15 @@ body.sp-on .tabs,body.sp-on .totales{visibility:hidden}
 .pp-yab{display:flex;flex-direction:column;gap:8px}
 .pp-yab button{display:flex;align-items:center;gap:10px;padding:8px 10px;border:2px solid var(--pvc);border-radius:12px;background:#fff;font:600 14px inherit;color:inherit;text-align:left;cursor:pointer;min-height:52px}
 .pp-yab .pv-av{width:36px;height:36px;font-size:13px}
+
+/* v33 recuperar acceso */
+.lg-rec{margin-top:18px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.lg-lnk{background:none;border:0;color:#9fe3d2;font:inherit;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:10px 6px;min-height:44px}
+.lg-ver{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;font-size:12.5px;color:#bfe0d9}
+.lg-ver b{color:#ffd7a8}
+.lg-cja{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:12px 14px;font-size:13.5px;color:#e4f4f0;line-height:1.5;margin-bottom:16px}
+.lg-cja ul{margin:6px 0 0;padding-left:18px}
+.rec-cod{font:800 26px/1.2 ui-monospace,Menlo,monospace;letter-spacing:2px;text-align:center;padding:18px 10px;border:2px dashed var(--azul);border-radius:14px;background:#f2f7ff;color:#0b1526;user-select:all}
 </style>
 </head>
 <body>
@@ -2665,7 +2674,7 @@ function teclado(u, { alOk, volver, titulo, modal }) {
     $("lgMsg").textContent = "Verificando…"; const r = await verificar(u, pin);
     if (r === true) return alOk(u);
     pin = ""; pts(); const p = $("kPts"); p.classList.remove("mal"); void p.offsetWidth; p.classList.add("mal"); try { navigator.vibrate && navigator.vibrate([60, 40, 60]); } catch (e) {}
-    $("lgMsg").textContent = r === "bloq" || u.bloqHasta > Date.now() ? "Demasiados intentos. Espere 1 minuto." : "PIN incorrecto.";
+    $("lgMsg").textContent = r === "sinpin" ? "Este usuario no tiene PIN en este teléfono. Use «¿Olvidó el PIN del administrador?»." : r === "bloq" || u.bloqHasta > Date.now() ? `Demasiados intentos. Espere ${Math.max(1, Math.ceil(((u.bloqHasta || 0) - Date.now()) / 1000))} s.` : `PIN incorrecto · le quedan ${5 - (u.fallos || 0)} intentos antes de esperar 1 minuto.`;
   };
   LG.querySelectorAll("[data-k]").forEach((b) => (b.onclick = () => { const k = b.dataset.k; if (k === "x") pin = pin.slice(0, -1); else if (k === "ok") return probar(); else if (pin.length < max) pin += k; $("lgMsg").textContent = ""; pts(); if (pin.length === max) probar(); }));
   LG.onkeydown = (e) => { if (/^\d$/.test(e.key) && pin.length < max) { pin += e.key; pts(); } else if (e.key === "Backspace") { pin = pin.slice(0, -1); pts(); } else if (e.key === "Enter") probar(); };
@@ -3398,8 +3407,9 @@ $("btnCaptura").onclick = async () => {
 
 
 /* ================================================================ VERSIÓN, NOVEDADES Y DERECHOS */
-const APP = { v: "32", fecha: "2026-12-21", titular: "Aníbal Valdivia", sitio: "avaldiviai.cl" };
+const APP = { v: "33", fecha: "2026-12-21", titular: "Aníbal Valdivia", sitio: "avaldiviai.cl" };
 const NOVEDADES = [
+  ["33", "2026-12-21", ["Recuperar acceso del administrador: código de recuperación y «¿Olvidó el PIN del administrador?» en el ingreso.", "Si el administrador no tenía código: «Restablecer administrador» con respaldo automático; las cajas y productos se conservan.", "Versión y botón «Actualizar ahora» en la pantalla de ingreso; la app ya no se queda con una versión vieja guardada."]],
   ["32", "2026-12-21", ["Agregar productos a un proveedor que ya existe: botón «+ Producto» en cada proveedor y marca, hoja guiada Proveedor → Marca → Línea → Nombre → Código.", "El código se lee con una foto de la caja, se escribe, o el producto queda esperando su primera caja y la app lo asocia sola al escanearla.", "«Nuevo proveedor» avisa si el proveedor ya existe y ofrece agregarle el producto."]],
   ["31", "2026-12-21", ["Líneas de producto: Proveedor → Marca → Línea → Producto", "Resumen y Excel con totales por línea", "El Excel de catálogo acepta la columna «Línea»"]],
   ["30", "2026-12-21", ["Escáner a pantalla completa con controles compactos", "Usa el lector de códigos del propio teléfono (Android) además del de AGROSCAN", "Marca en verde los códigos detectados y muestra qué falta leer", "Botón de captura en alta resolución y contador de la sesión"]],
@@ -3717,6 +3727,110 @@ function hojaEsPendiente(key) {
     o = { ...o, _pp: true, luego: () => { const nueva = Object.keys(MARCAS).find((k) => !antes.has(k)); fin(nueva || serie); } }; }
   return _m.call(this, serie, o, v);
 }; }
+
+/* ================================================================ v33 · RECUPERAR ACCESO DEL ADMINISTRADOR + ACTUALIZAR DESDE EL INGRESO
+   - Código de recuperación del administrador (12 caracteres, se muestra una sola vez; se guarda solo su huella PBKDF2).
+   - «¿Olvidó su PIN?» en la pantalla de ingreso: con el código se pone un PIN nuevo.
+   - Si el administrador aún no tenía código (teléfonos con versiones anteriores): «Restablecer administrador».
+     Descarga un respaldo automático, desactiva los administradores y pide crear uno nuevo.
+     Cajas, productos, proveedores, operadores y el registro de cambios se conservan, y queda anotado en el registro.
+   - Versión visible y botón «Actualizar ahora» en la pantalla de ingreso (antes el aviso quedaba tapado). */
+const REC_ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const nuevoRec = () => { const a = new Uint32Array(12); crypto.getRandomValues(a); return Array.from(a, (n) => REC_ABC[n % REC_ABC.length]).join(""); };
+const fmtRec = (c) => c.replace(/(.{4})(?=.)/g, "$1-");
+const limpiaRec = (c) => String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+async function fijarRec(u) { const c = nuevoRec(); u.recSal = nuevaSal(); u.recIter = ITER; u.recHash = await derivar(c, u.recSal, ITER); gU(); return c; }
+const adminsActivos = () => usuarios.filter((u) => u.activo && u.rol === "admin");
+
+/* --- el PIN «no reconocido» porque ese usuario no tiene PIN en este teléfono --- */
+{ const _v = verificar; verificar = async function (u, pin) { if (!u.hash || !u.sal) return "sinpin"; return _v(u, pin); }; }
+
+/* --- actualizar sin pasar por la caché --- */
+async function actualizarAhora() {
+  const est = $("lgVerEst"); if (est) est.textContent = "Buscando la última versión…";
+  try { if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); if (window.caches) for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
+  location.replace(location.pathname + "?v=" + Date.now());
+}
+
+/* --- pantalla de ingreso: versión, actualizar y «olvidé mi PIN» --- */
+function extrasIngreso() {
+  const lg = LG.querySelector(".lg"); if (!lg || lg.querySelector(".lg-rec")) return;
+  const pie = lg.querySelector(".lg-pie");
+  const html = `<div class="lg-rec"><button type="button" class="lg-lnk" id="lgOlvido">¿Olvidó el PIN del administrador?</button>
+    <div class="lg-ver"><span>Versión ${esc(APP.v)}${avisoVer ? ` · <b>hay una nueva (${esc(avisoVer)})</b>` : ""}</span><button type="button" class="lg-lnk" id="lgAct">Actualizar ahora</button></div><div class="lg-msg" id="lgVerEst" style="min-height:0"></div></div>`;
+  if (pie) pie.insertAdjacentHTML("beforebegin", html); else lg.insertAdjacentHTML("beforeend", html);
+  $("lgOlvido").onclick = pantallaRecuperar; $("lgAct").onclick = actualizarAhora;
+}
+{ const _e = elegirUsuario; elegirUsuario = function () { _e(); extrasIngreso();
+    /* comprobar si hay una versión nueva y avisar aquí mismo */
+    if (/^https?:$/.test(location.protocol)) fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then((r) => r.json()).then((r) => { if (r && +r.v > +APP.v) { avisoVer = r.v; const s = LG.querySelector(".lg-ver span"); if (s) s.innerHTML = `Versión ${esc(APP.v)} · <b>hay una nueva (${esc(r.v)})</b>`; } }).catch(() => {});
+  }; }
+
+function pantallaRecuperar() {
+  bloquear(); const conRec = adminsActivos().filter((u) => u.recHash);
+  if (!conRec.length) return pantallaRestablecer();
+  LG.innerHTML = `<div class="lg">${marcaLg()}<h1>Recuperar acceso</h1><p class="lg-sub">Escriba el <b>código de recuperación</b> de 12 caracteres que se le mostró al crear el administrador.</p>
+    <form class="lg-f" id="fRec"><label><span>Código de recuperación</span><input id="rCod" autocomplete="off" autocapitalize="characters" maxlength="16" placeholder="XXXX-XXXX-XXXX" required></label>
+    <label><span>PIN nuevo (6 a 8 dígitos)</span><input id="rPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password" required></label>
+    <label><span>Repita el PIN nuevo</span><input id="rPin2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password" required></label>
+    <div class="lg-msg" id="lgMsg"></div><button class="lg-btn">CAMBIAR PIN</button></form>
+    <button type="button" class="lg-lnk" id="rNo" style="margin-top:14px">No tengo el código</button><button type="button" class="lg-btn lg-btn2" id="rVol" style="margin-top:10px">VOLVER</button>${pieLg}</div>`;
+  $("rVol").onclick = elegirUsuario; $("rNo").onclick = pantallaRestablecer;
+  $("fRec").onsubmit = async (e) => { e.preventDefault(); const c = limpiaRec($("rCod").value), a = $("rPin").value, b = $("rPin2").value, m = $("lgMsg");
+    if (c.length !== 12) return (m.textContent = "El código tiene 12 caracteres.");
+    if (!/^\d{6,8}$/.test(a)) return (m.textContent = "El PIN debe tener entre 6 y 8 dígitos.");
+    if (a !== b) return (m.textContent = "Los PIN no coinciden.");
+    const ahora = Date.now(); if (conRec.some((u) => u.recBloq > ahora)) return (m.textContent = "Demasiados intentos. Espere 5 minutos.");
+    m.textContent = "Verificando…";
+    for (const u of conRec) if ((await derivar(c, u.recSal, u.recIter)) === u.recHash) {
+      await fijarPin(u, a); u.fallos = 0; u.bloqHasta = 0; u.recFallos = 0; gU(); auditar("usuario", `Recuperó el acceso con el código de recuperación y cambió su PIN`, u); return entrar(u); }
+    conRec.forEach((u) => { u.recFallos = (u.recFallos || 0) + 1; if (u.recFallos >= 5) { u.recBloq = ahora + 300000; u.recFallos = 0; } }); gU();
+    m.textContent = "Código incorrecto.";
+  };
+}
+
+function pantallaRestablecer() {
+  bloquear(); const adm = adminsActivos();
+  LG.innerHTML = `<div class="lg">${marcaLg()}<h1>Restablecer administrador</h1>
+    <p class="lg-sub">${adm.length ? `El administrador <b>${esc(adm.map((u) => u.nombre).join(", "))}</b> no tiene código de recuperación en este teléfono.` : ""} Para volver a entrar se crea un <b>administrador nuevo</b>.</p>
+    <div class="lg-cja"><b>Qué pasa:</b><ul><li>Primero se descarga un <b>respaldo</b> de todo.</li><li>Se mantienen las <b>cajas, productos, proveedores, operadores</b> y el registro de cambios.</li><li>El administrador anterior queda <b>desactivado</b>.</li><li>Queda anotado en el registro de cambios, con fecha y hora.</li></ul></div>
+    <form class="lg-f" id="fRst"><label><span>Para confirmar, escriba RESTABLECER</span><input id="rTx" autocomplete="off" autocapitalize="characters" required></label>
+    <div class="lg-msg" id="lgMsg"></div><button class="lg-btn" style="background:#b42318">RESTABLECER Y CREAR ADMINISTRADOR</button></form>
+    <button type="button" class="lg-btn lg-btn2" id="rVol" style="margin-top:10px">VOLVER</button>${pieLg}</div>`;
+  $("rVol").onclick = elegirUsuario;
+  $("fRst").onsubmit = async (e) => { e.preventDefault(); if (limpiaRec($("rTx").value) !== "RESTABLECER") return ($("lgMsg").textContent = "Escriba RESTABLECER para confirmar.");
+    $("lgMsg").textContent = "Guardando respaldo…";
+    try { const r = await armarRespaldo(false); descargar(new Blob([JSON.stringify(r)], { type: "application/json" }), "AGROSCAN_respaldo_antes_de_restablecer_" + new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-") + ".json"); }
+    catch (err) { return ($("lgMsg").textContent = "No se pudo crear el respaldo. No se cambió nada."); }
+    const nombres = adm.map((u) => u.nombre).join(", ");
+    adm.forEach((u) => { u.activo = false; u.restablecido = ahoraISO(); }); gU();
+    auditar("usuario", `Se restableció el acceso: administrador ${nombres || "—"} desactivado sin su PIN (respaldo descargado antes)`, null);
+    pantallaInicialRest();
+  };
+}
+/* crear el nuevo administrador conservando operadores y datos */
+function pantallaInicialRest() {
+  pantallaInicial();
+  const sub = LG.querySelector(".lg-sub"); if (sub) sub.insertAdjacentHTML("afterbegin", `<b style="color:#ffd7a8">Acceso restablecido.</b> `);
+}
+
+/* --- después de entrar como administrador sin código: mostrarlo una vez --- */
+{ const _en = entrar; entrar = function (u) { _en(u); if (u && u.rol === "admin" && !u.recHash) setTimeout(() => mostrarRec(u, true), 400); }; }
+async function mostrarRec(u, primera) {
+  const c = await fijarRec(u); auditar("usuario", primera ? "Se generó el código de recuperación del administrador" : "Generó un código de recuperación nuevo", u);
+  abrirHoja({ foco: false, color: "var(--azul)", icono: ic("info"), titulo: "CÓDIGO DE RECUPERACIÓN", sub: `${esc(u.nombre)} · anótelo ahora, se muestra una sola vez`,
+    cuerpo: `<div class="rec-cod">${fmtRec(c)}</div>
+      <p class="nota">Si olvida su PIN, en la pantalla de ingreso toque <b>«¿Olvidó el PIN del administrador?»</b> y escriba este código. Guárdelo fuera del teléfono (papel, foto en otro equipo o gestor de claves). No lo comparta con los operadores.</p>`,
+    botones: [{ t: "COPIAR CÓDIGO", fn: () => { try { navigator.clipboard.writeText(fmtRec(c)); } catch (e) {} mostrar("ok", "CÓDIGO COPIADO", "<p>Péguelo en un lugar seguro fuera de este teléfono.</p>"); } }, { t: "YA LO ANOTÉ", cls: "verde" }] });
+}
+/* en «Mi cuenta» del administrador: generar un código nuevo */
+{ const _hu = typeof hojaUsuarios === "function" ? hojaUsuarios : null; if (_hu) hojaUsuarios = function () { _hu.apply(this, arguments); if (!esAdmin()) return;
+    const pie = document.querySelector("#hoja .h-cu"); if (pie && !pie.querySelector("#recNuevo")) { pie.insertAdjacentHTML("beforeend", `<div class="pr-bt" style="margin-top:14px"><button class="ed" id="recNuevo">${ic("info")}Nuevo código de recuperación</button></div>`);
+      $("recNuevo").onclick = () => pedirAdmin("Nuevo código de recuperación", () => mostrarRec(U, false)); } }; }
+
+/* si la pantalla de ingreso ya se dibujó con la versión anterior de estas funciones, volver a dibujarla */
+if (document.body.classList.contains("bloq") && !U && usuarios.length) { if (adminsActivos().length) elegirUsuario(); else pantallaInicialRest(); }
+else if (U && U.rol === "admin" && !U.recHash) setTimeout(() => mostrarRec(U, true), 600);
 </script>
 </body>
 </html>
