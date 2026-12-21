@@ -826,6 +826,21 @@ body.bloq #login{display:block}
 .visor[data-e=vivo] #btnCaptura{display:inline-flex;align-items:center;gap:8px}
 @media(max-width:460px){#btnLinterna{font-size:0;gap:0;padding:0 12px}#btnLinterna svg,#btnCerrar svg{margin:0;width:20px!important;height:20px!important}#btnCerrar{font-size:0;gap:0;padding:0 12px}}.zoom-c .chip-btn{min-width:42px;padding:0 8px}.zoom-c .chip-btn.on{background:#fff;color:#0d3b40}
 #video{transition:transform .2s;transform-origin:center}
+
+/* v29 · versión y derechos */
+.app-pie{margin:18px 4px 6px;padding:14px 4px 4px;border-top:1px solid var(--linea);text-align:center}
+.app-pie button{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--linea);background:#fff;border-radius:999px;padding:7px 12px;font:inherit;font-size:12.5px;font-weight:800;color:var(--ink);cursor:pointer}
+.app-pie button em{font-style:normal;color:var(--ac);font-weight:800}
+.pv-dot{width:8px;height:8px;border-radius:50%;background:#14a38b;box-shadow:0 0 0 3px rgba(20,163,139,.18)}
+.app-pie small{display:block;margin-top:8px;font-size:11px;color:var(--sutil);line-height:1.45}
+.sb-pie button{display:block;width:100%;background:none;border:0;color:#cfe9e3;font:inherit;font-size:12px;font-weight:800;text-align:left;padding:0;cursor:pointer}
+.sb-pie span{display:block;font-size:10.5px;opacity:.7;margin-top:3px;line-height:1.4}
+.nv{border:1px solid var(--linea);border-radius:14px;padding:10px 12px;margin-bottom:8px}.nv.act{border-color:var(--ac);background:var(--ac-50)}
+.nv-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.nv-h b{font-size:14.5px}.nv-h small{font-size:11.5px;color:var(--sutil)}
+.nv ul{margin:6px 0 0;padding-left:18px;font-size:13px;line-height:1.45}
+.nueva-ver{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:350;display:flex;align-items:center;gap:8px;padding:10px 10px 10px 14px;border-radius:16px;background:#0d3b40;color:#fff;box-shadow:0 12px 30px rgba(0,0,0,.35);font-size:13.5px;max-width:560px;margin:0 auto;animation:ent .35s var(--ease)}
+.nueva-ver span{flex:1;min-width:0}.nueva-ver button{border:0;border-radius:10px;font:inherit;font-weight:800;cursor:pointer}
+#nvAct{background:#14a38b;color:#fff;height:38px;padding:0 12px;font-size:12.5px}#nvX{background:transparent;color:#cfe9e3;width:32px;height:38px}
 </style>
 </head>
 <body>
@@ -3297,6 +3312,51 @@ $("btnCaptura").onclick = async () => {
 /* si en 5 s no lee nada, sugiere acercar, usar zoom o capturar */
 { const _t = tick2; tick2 = async function () { if (!tick2.ini) tick2.ini = Date.now(); await _t(); const ref = Math.max(tick2.ini, ultimaVez); if (Date.now() - ref > 5000 && !tick2.avisado) { estado("¿Código pequeño? Use 2×/3× o toque CAPTURAR para leer en alta resolución"); tick2.avisado = true; } }; }
 { const _b = $("btnVivo").onclick; $("btnVivo").onclick = (e) => { tick2.ini = 0; tick2.avisado = false; return _b(e); }; }
+
+
+/* ================================================================ VERSIÓN, NOVEDADES Y DERECHOS */
+const APP = { v: "29", fecha: "2026-12-21", titular: "Aníbal Valdivia", sitio: "avaldiviai.cl" };
+const NOVEDADES = [
+  ["29", "2026-12-21", ["Versión y novedades al pie de la app", "Aviso cuando hay una versión nueva", "Leyenda de derechos reservados"]],
+  ["28", "2026-12-21", ["Lee códigos más pequeños (foto a resolución completa, zonas ampliadas)", "Cámara en vivo con zoom 1×/2×/3× y botón CAPTURAR"]],
+  ["27", "2026-12-20", ["Código de configuración para preparar otros teléfonos"]],
+  ["26", "2026-12-20", ["Guía para activar el permiso de cámara"]],
+  ["25", "2026-12-20", ["Respaldo y restauración de toda la app"]],
+  ["24", "2026-12-20", ["Verificación de cajas: CORRECTO / REVISAR con ticket de aprobado"]],
+];
+const verTxt2 = () => `Versión ${APP.v} · ${fFecha(APP.fecha)}`;
+const copy = () => `© ${APP.fecha.slice(0, 4)} ${APP.titular} · ${APP.sitio}. Todos los derechos reservados.`;
+function hojaNovedades() {
+  abrirHoja({ foco: false, color: "var(--ac)", icono: ic("info"), titulo: "AGROSCAN", sub: verTxt2(),
+    cuerpo: NOVEDADES.map(([v, f, l], i) => `<div class="nv ${i ? "" : "act"}"><div class="nv-h"><b>Versión ${v}</b><small>${fFecha(f)}${i ? "" : " · actual"}</small></div><ul>${l.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")
+      + `<p class="nota" style="margin-top:12px">${esc(copy())}<br>Los logos de marcas y proveedores pertenecen a sus respectivos dueños.</p>`,
+    botones: [{ t: "BUSCAR ACTUALIZACIÓN", fn: () => buscarVersion(true) }, { t: "CERRAR" }] });
+}
+/* pie de la app */
+document.querySelector("main").insertAdjacentHTML("beforeend", `<footer class="app-pie"><button id="pieVer"><span class="pv-dot"></span>${esc(verTxt2())}<em>Novedades ›</em></button><small>${esc(copy())}</small></footer>`);
+$("pieVer").onclick = hojaNovedades;
+/* pie del menú lateral y de la pantalla de acceso */
+const sbp = document.querySelector(".sb-pie"); if (sbp) { sbp.innerHTML = `<button id="sbVer">AGROSCAN · ${esc(verTxt2())}</button><span>${esc(copy())}</span>`; $("sbVer").onclick = () => { sbAbrir(false); hojaNovedades(); }; }
+const pieAcceso = () => { const p = $("login").querySelector(".lg-pie"); if (p && !p.dataset.v) { p.dataset.v = 1; p.insertAdjacentHTML("beforeend", `<br><b>${esc(verTxt2())}</b><br>${esc(copy())}`); } };
+new MutationObserver(pieAcceso).observe($("login"), { childList: true, subtree: true }); pieAcceso();
+/* aviso de versión nueva (solo publicada en https: compara con version.json del sitio) */
+let avisoVer = "";
+async function buscarVersion(manual) {
+  if (!/^https?:$/.test(location.protocol)) { if (manual) mostrar("info", "SIN CONEXIÓN AL SITIO", "<p>Abra la app desde su dirección web para buscar actualizaciones.</p>"); return; }
+  try {
+    const r = await (await fetch("version.json?t=" + Date.now(), { cache: "no-store" })).json();
+    if (r && r.v && r.v !== APP.v && +r.v > +APP.v) { avisoVer = r.v; pintarAvisoVer(r); }
+    else if (manual) mostrar("ok", "ESTÁ AL DÍA", `<p>Tiene la última versión: <b>${esc(verTxt2())}</b>.</p>`);
+  } catch (e) { if (manual) mostrar("aviso", "SIN INTERNET", "<p>No se pudo revisar. Inténtelo con conexión.</p>"); }
+}
+function pintarAvisoVer(r) {
+  if ($("nuevaVer")) return;
+  document.body.insertAdjacentHTML("beforeend", `<div class="nueva-ver" id="nuevaVer"><span>✨ <b>Versión ${esc(r.v)} disponible</b>${r.nota ? ` · ${esc(r.nota)}` : ""}</span><button id="nvAct">ACTUALIZAR</button><button id="nvX" aria-label="Cerrar">✕</button></div>`);
+  $("nvAct").onclick = async () => { try { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); const reg = navigator.serviceWorker && (await navigator.serviceWorker.getRegistration()); if (reg) await reg.update(); } catch (e) {} location.reload(); };
+  $("nvX").onclick = () => $("nuevaVer").remove();
+}
+buscarVersion(false); setInterval(() => buscarVersion(false), 15 * 60000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") buscarVersion(false); });
 </script>
 </body>
 </html>
