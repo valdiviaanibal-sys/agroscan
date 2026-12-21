@@ -769,6 +769,38 @@ body.bloq #login{display:block}
 .pv-mk input{width:22px;height:22px;accent-color:var(--ac);flex:none}
 .pv-mk .em{width:42px;height:30px;display:grid;place-items:center;flex:none;font-size:18px}
 .pv-mk b{display:block;font-size:14px}.pv-mk small{font-size:11.5px;color:var(--sutil)}
+
+/* ================= v24 · verificación (ticket de aprobado) ================= */
+.vq{margin-bottom:12px}.vq>small{display:block;font-size:10.5px;font-weight:800;letter-spacing:1.2px;color:var(--sutil);margin-bottom:6px}
+.vb2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.vb2 button{display:flex;align-items:center;justify-content:center;gap:8px;height:58px;border-radius:14px;font:inherit;font-size:15px;font-weight:800;letter-spacing:.8px;cursor:pointer;transition:transform .1s}
+.vb2 button svg{width:22px;height:22px}
+.vb-ok{border:2px solid #1b7a4e;background:#fff;color:#1b7a4e}.vb-ok svg{stroke:#1b7a4e}
+.vb-ok.on{background:#1b7a4e;color:#fff}.vb-ok.on svg{stroke:#fff}
+.vb-rv{border:2px solid #b5530f;background:#fff;color:#b5530f}.vb-rv svg{stroke:#b5530f}
+.vb-rv.on{background:#b5530f;color:#fff}.vb-rv.on svg{stroke:#fff}
+.vb2 button:active{transform:scale(.97)}
+.vt-z:empty{display:none}.vt-z{margin-top:10px}
+.vt{position:relative;display:flex;align-items:stretch;border-radius:12px;overflow:hidden;border:2px dashed var(--vtc);background:var(--vtb)}
+.vt.ok{--vtc:#1b7a4e;--vtb:#e9f7ef}.vt.rev{--vtc:#b5530f;--vtb:#fff3e6}
+.vt-l{width:54px;display:grid;place-items:center;background:var(--vtc);flex:none;position:relative}
+.vt-l::after{content:"";position:absolute;right:-7px;top:0;bottom:0;width:14px;background:radial-gradient(circle at 7px 7px,var(--vtb) 4px,transparent 4.5px) 0 0/14px 14px repeat-y}
+.vt-l svg{width:28px;height:28px;stroke:#fff;stroke-width:3}
+.vt-r{padding:9px 12px 9px 16px;min-width:0}.vt-r b{display:block;font-size:19px;letter-spacing:3px;color:var(--vtc);font-weight:900}
+.vt-r span{display:block;font-size:13px;font-weight:700;color:#7a3a0a;margin-top:1px}.vt-r small{display:block;font-size:11.5px;color:var(--sutil);margin-top:2px}
+.vt.pop{animation:sellar .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes sellar{0%{transform:scale(1.6) rotate(-8deg);opacity:0}60%{transform:scale(.96) rotate(1deg);opacity:1}100%{transform:none}}
+.vr-m{display:grid;gap:6px}.vr-m label{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--linea);border-radius:12px;font-size:14px;font-weight:600;cursor:pointer}
+.vr-m input{width:20px;height:20px;accent-color:#b5530f;flex:none}.vr-m label:has(input:checked){border-color:#b5530f;background:#fff3e6}
+.ch.vch{display:inline-flex;align-items:center;gap:4px}.ch.vch svg{width:13px;height:13px}
+.ch.vch.ok{background:#e3f4ea;color:#1b6447;border-color:#1b7a4e}.ch.vch.ok svg{stroke:#1b7a4e}
+.ch.vch.rev{background:#fff1e3;color:#8a3d0c;border-color:#b5530f}.ch.vch.rev svg{stroke:#b5530f}
+.caja[data-ver="rev"]{box-shadow:0 0 0 2px #b5530f,var(--el1)}
+.vsum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.vsum button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:9px 10px;border-radius:14px;border:1px solid var(--n200);border-top:4px solid var(--vc);background:#fff;font:inherit;text-align:left;cursor:pointer;min-width:0;position:relative}
+.vsum button svg{position:absolute;right:9px;top:9px;width:16px;height:16px;stroke:var(--vc)}
+.vsum b{font-size:22px;line-height:1.1;color:var(--ink)}.vsum span{font-size:11px;font-weight:700;color:var(--sutil);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.vsum button.on{background:var(--vbg);border-color:var(--vc)}
 </style>
 </head>
 <body>
@@ -2135,10 +2167,10 @@ function construirXlsx() {
   const estilos = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.000&quot; kg&quot;"/></numFmts><fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF912018"/><name val="Calibri"/></font></fonts><fills count="12">${fills}</fills><borders count="2"><border/>${bor}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="18">${xfs}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
   const idxMarca = (p) => ({ "01": 13, "02": 14, "03": 15 }[p.serie] || 16);
 
-  const cab = ["N°", "Fecha y hora", "Guía", "Marca", "Producto", "Código interno", "Peso neto (kg)", "Banda de peso", "Peso exacto (etiqueta)", "Elaboración", "Códigos que confirman el peso", "Observación", "Código de barras (peso)", "Todos los códigos leídos", "Origen", "Escaneado por", "Corrección de peso", "Vida útil (días)", "Vencimiento", "Días restantes", "Estado vencimiento", "Proveedor"];
+  const cab = ["N°", "Fecha y hora", "Guía", "Marca", "Producto", "Código interno", "Peso neto (kg)", "Banda de peso", "Peso exacto (etiqueta)", "Elaboración", "Códigos que confirman el peso", "Observación", "Código de barras (peso)", "Todos los códigos leídos", "Origen", "Escaneado por", "Corrección de peso", "Vida útil (días)", "Vencimiento", "Días restantes", "Estado vencimiento", "Proveedor", "Verificación", "Motivo de revisión"];
   const filas = L.map((x, i) => {
     const p = prodDe(x.clave), b = banda(x.gramos);
-    return [i + 1, fmtHora(x.t), x.guia, { t: p.marca.n, s: idxMarca(p) }, { t: p.nombre, s: idxMarca(p) }, x.codigo, { n: x.gramos / 1000, s: 5 + b }, { t: BANDAS[b].n, s: 9 + b }, kg(x.gramosEtq ?? x.gramos, x.decEtq ?? x.dec) + " kg", fFecha(x.elaboracion), x.nPesos >= 2 ? "2 (coinciden)" : "1", x.obs || "", x.clave, (x.codigos && x.codigos.length ? x.codigos : [x.clave]).join(" | "), x.origen, x.por || "", corrTxt(x), ...vencCols(x), provNom(x.clave)];
+    return [i + 1, fmtHora(x.t), x.guia, { t: p.marca.n, s: idxMarca(p) }, { t: p.nombre, s: idxMarca(p) }, x.codigo, { n: x.gramos / 1000, s: 5 + b }, { t: BANDAS[b].n, s: 9 + b }, kg(x.gramosEtq ?? x.gramos, x.decEtq ?? x.dec) + " kg", fFecha(x.elaboracion), x.nPesos >= 2 ? "2 (coinciden)" : "1", x.obs || "", x.clave, (x.codigos && x.codigos.length ? x.codigos : [x.clave]).join(" | "), x.origen, x.por || "", corrTxt(x), ...vencCols(x), provNom(x.clave), ...verTxt(x)];
   });
   const suma = L.reduce((a, x) => a + x.gramos, 0) / 1000;
   const total = L.length ? ["", "", "", "", "", { t: "TOTAL", s: 4 }, { f: `SUM(G2:G${L.length + 1})`, v: suma, s: 3 }, `${L.length} cajas`] : null;
@@ -2165,7 +2197,7 @@ function construirXlsx() {
     ["xl/workbook.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="LECTURAS" sheetId="1" r:id="rId1"/><sheet name="RESUMEN" sheetId="2" r:id="rId2"/><sheet name="DUPLICADOS" sheetId="3" r:id="rId3"/></sheets></workbook>`],
     ["xl/_rels/workbook.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${R(1)}${R(2)}${R(3)}<Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
     ["xl/styles.xml", estilos],
-    ["xl/worksheets/sheet1.xml", hoja(cab, filas, [5, 20, 16, 14, 28, 28, 16, 14, 20, 13, 18, 30, 46, 60, 22, 18, 60, 12, 14, 12, 18, 22], total)],
+    ["xl/worksheets/sheet1.xml", hoja(cab, filas, [5, 20, 16, 14, 28, 28, 16, 14, 20, 13, 18, 30, 46, 60, 22, 18, 60, 12, 14, 12, 18, 22, 34, 40], total)],
     ["xl/worksheets/sheet2.xml", hoja(cab2, filas2, [30, 28, 16, 9, 16, 14, 14, 14], total2)],
     ["xl/worksheets/sheet3.xml", hoja(cab3, filas3, [20, 16, 28, 46, 12])],
   ]);
@@ -2177,8 +2209,8 @@ $("btnXlsx").onclick = () => hayDatos() && descargar(construirXlsx(), nombreArch
 $("btnCsv").onclick = () => {
   if (!hayDatos()) return;
   const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const f = [["N", "Fecha y hora", "Guia", "Marca", "Producto", "Codigo interno", "Peso neto kg", "Banda", "Elaboracion", "Codigos que confirman", "Observacion", "Codigo de barras", "Todos los codigos", "Origen", "Escaneado por", "Correccion de peso", "Vida util dias", "Vencimiento", "Dias restantes", "Estado vencimiento", "Proveedor"],
-    ...datos.lecturas.map((x, i) => { const p = prodDe(x.clave); return [i + 1, fmtHora(x.t), x.guia, p.marca.n, p.nombre, x.codigo, (x.gramos / 1000).toFixed(3), BANDAS[banda(x.gramos)].n, fFecha(x.elaboracion), x.nPesos, x.obs || "", x.clave, (x.codigos || [x.clave]).join(" | "), x.origen, x.por || "", corrTxt(x), ...vencCols(x), provNom(x.clave)]; })];
+  const f = [["N", "Fecha y hora", "Guia", "Marca", "Producto", "Codigo interno", "Peso neto kg", "Banda", "Elaboracion", "Codigos que confirman", "Observacion", "Codigo de barras", "Todos los codigos", "Origen", "Escaneado por", "Correccion de peso", "Vida util dias", "Vencimiento", "Dias restantes", "Estado vencimiento", "Proveedor", "Verificacion", "Motivo de revision"],
+    ...datos.lecturas.map((x, i) => { const p = prodDe(x.clave); return [i + 1, fmtHora(x.t), x.guia, p.marca.n, p.nombre, x.codigo, (x.gramos / 1000).toFixed(3), BANDAS[banda(x.gramos)].n, fFecha(x.elaboracion), x.nPesos, x.obs || "", x.clave, (x.codigos || [x.clave]).join(" | "), x.origen, x.por || "", corrTxt(x), ...vencCols(x), provNom(x.clave), ...verTxt(x)]; })];
   descargar(new Blob(["\ufeff" + f.map((r) => r.map(q).join(";")).join("\r\n")], { type: "text/csv" }), nombreArchivo("csv"));
 };
 $("btnComp").onclick = async () => {
@@ -2625,7 +2657,7 @@ function hojaPin(u, err = "") {
       await fijarPin(u, p); u.fallos = 0; u.bloqHasta = 0; gU(); auditar("usuario", `Cambió el PIN de ${u.nombre}`); hojaUsuarios(); } }, { t: "VOLVER", fn: hojaUsuarios }] });
 }
 function hojaRegistro() {
-  const L = datos.auditoria.slice().reverse().slice(0, 200), T = { correccion: "Corrección de peso", autorizacion: "Autorización", usuario: "Usuarios", sesion: "Sesión", proveedor: "Proveedores", vencimiento: "Vencimientos" };
+  const L = datos.auditoria.slice().reverse().slice(0, 200), T = { correccion: "Corrección de peso", autorizacion: "Autorización", usuario: "Usuarios", sesion: "Sesión", proveedor: "Proveedores", vencimiento: "Vencimientos", verificacion: "Verificación" };
   abrirHoja({ foco: false, color: "var(--ac)", icono: ic("info"), titulo: "Registro de cambios", sub: `${datos.auditoria.length} eventos · no se puede editar`,
     cuerpo: L.length ? L.map((a) => `<div class="aud"><b>${T[a.tipo] || a.tipo}</b>${esc(a.detalle)}<br><small>${esc(a.por)} · ${fmtHora(a.t)}</small></div>`).join("") : `<p class="nota">Aún no hay eventos.</p>`, botones: [{ t: "CERRAR" }] });
 }
@@ -2885,6 +2917,75 @@ function hojaProveedor(id, err = "", v = null) {
   });
   if ($("pvLogoX")) $("pvLogoX").onclick = () => { const w2 = leer(); w2.logo = ""; hojaProveedor(id, "", w2); };
 }
+
+
+/* ================================================================ VERIFICACIÓN: marcar cada caja como CORRECTA (ticket de aprobado) o A REVISAR */
+const MOT_REV = ["Peso no coincide con la etiqueta", "Etiqueta dañada o ilegible", "Producto distinto al de la guía", "Caja dañada o en mal estado", "Temperatura / cadena de frío", "Fecha o vencimiento dudoso", "Otro"];
+const verDe = (x) => (x.ver && x.ver.e) || "pend";
+const VER = { ok: { n: "Aprobada", c: "#1b7a4e", bg: "#e3f4ea" }, rev: { n: "A revisar", c: "#b5530f", bg: "#fff1e3" }, pend: { n: "Sin verificar", c: "#8393a9", bg: "#eef1f5" } };
+const TICK = `<svg class="i" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>`, ALRT = `<svg class="i" viewBox="0 0 24 24"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></svg>`;
+function sello(x, grande) {
+  const v = x.ver; if (!v) return "";
+  if (v.e === "ok") return `<div class="vt ok ${grande ? "g" : ""}"><div class="vt-l">${TICK}</div><div class="vt-r"><b>APROBADO</b><small>${esc(v.por || "—")} · ${fmtHora(v.t)}</small></div></div>`;
+  return `<div class="vt rev ${grande ? "g" : ""}"><div class="vt-l">${ALRT}</div><div class="vt-r"><b>REVISAR</b><span>${esc(v.motivo || "")}${v.detalle ? " · " + esc(v.detalle) : ""}</span><small>${esc(v.por || "—")} · ${fmtHora(v.t)}</small></div></div>`;
+}
+function marcarOk(x) {
+  const antes = verDe(x); x.ver = { e: "ok", t: ahoraISO(), por: U ? U.nombre : "", porId: U ? U.id : null };
+  if (antes === "rev") auditar("verificacion", `Caja ${x.clave.slice(-12)}: de «A revisar» a «Aprobada»`);
+  guardar(); pintar();
+}
+function hojaRevisar(id, err = "", v = {}) {
+  const x = datos.lecturas.find((l) => l.id === id); if (!x) return; const p = prodDe(x.clave);
+  abrirHoja({ tipo: "dup", color: VER.rev.c, icono: ALRT, titulo: "Marcar para revisar", sub: `${esc(p.nombre)} · ${kg(x.gramos, x.dec)} kg`,
+    cuerpo: `<div class="sec" style="margin-top:0">¿Qué hay que revisar?</div><div class="vr-m">${MOT_REV.map((m) => `<label><input type="radio" name="vrM" value="${m}" ${v.m === m ? "checked" : ""}><span>${m}</span></label>`).join("")}</div>
+      <label class="campo"><span>Detalle (opcional)</span><input type="text" id="vrD" maxlength="120" autocomplete="off" value="${esc(v.d || "")}" placeholder="Ej.: etiqueta dice 17,20 kg"></label>
+      ${err ? `<div class="h-aviso rj" style="margin-top:10px">${err}</div>` : ""}<p class="nota">La caja queda guardada y marcada en naranjo hasta que alguien la apruebe.</p>`,
+    botones: [{ t: "MARCAR PARA REVISAR", cls: "rojo", fn: () => {
+      const m = ($("hoja").querySelector('input[name="vrM"]:checked') || {}).value, d = $("vrD").value.trim();
+      if (!m) return hojaRevisar(id, "Elija un motivo.", { d });
+      if (m === "Otro" && d.length < 3) return hojaRevisar(id, "Escriba el detalle.", { m, d });
+      x.ver = { e: "rev", t: ahoraISO(), por: U ? U.nombre : "", porId: U ? U.id : null, motivo: m, detalle: d };
+      auditar("verificacion", `Caja ${x.clave.slice(-12)} marcada para revisar: ${m}${d ? " · " + d : ""}`); guardar(); pintar();
+      mostrar("aviso", "CAJA MARCADA PARA REVISAR", `<p>${esc(p.nombre)} · <b>${kg(x.gramos, x.dec)} kg</b><br>Motivo: ${esc(m)}</p>`);
+    } }, { t: "CANCELAR" }] });
+}
+function barraVer(x, enHoja) {
+  const e = verDe(x);
+  return `<div class="vb2 ${enHoja ? "h" : ""}"><button type="button" class="vb-ok ${e === "ok" ? "on" : ""}" data-vok="${x.id}">${TICK}<span>CORRECTO</span></button><button type="button" class="vb-rv ${e === "rev" ? "on" : ""}" data-vrv="${x.id}">${ALRT}<span>REVISAR</span></button></div>`;
+}
+function ligarVer(cont, alOk) {
+  cont.querySelectorAll("[data-vok]").forEach((b) => (b.onclick = () => { clearTimeout(hojaAuto); const x = datos.lecturas.find((l) => l.id === b.dataset.vok); if (!x) return; marcarOk(x);
+    const zona = cont.querySelector(".vt-z"); if (zona) { zona.innerHTML = sello(x, true); zona.querySelector(".vt").classList.add("pop"); }
+    cont.querySelectorAll("[data-vok]").forEach((o) => o.classList.add("on")); cont.querySelectorAll("[data-vrv]").forEach((o) => o.classList.remove("on"));
+    try { navigator.vibrate && navigator.vibrate(30); } catch (e) {} if (alOk) setTimeout(alOk, 900); }));
+  cont.querySelectorAll("[data-vrv]").forEach((b) => (b.onclick = () => { clearTimeout(hojaAuto); hojaRevisar(b.dataset.vrv); }));
+}
+/* al guardar una caja: botones grandes CORRECTO / REVISAR */
+{ const _g = hojaGuardada; hojaGuardada = function (reg, ...a) { const r = _g.call(this, reg, ...a); const cu = $("hoja").querySelector(".h-cu"); if (!cu) return r;
+  cu.insertAdjacentHTML("afterbegin", `<div class="vq"><small>VERIFICACIÓN DE LA CAJA</small>${barraVer(reg, true)}<div class="vt-z">${sello(reg, true)}</div></div>`);
+  ligarVer(cu, () => { if ($("velo").classList.contains("on") && $("hoja").querySelector(".vq")) cerrarHoja(); }); return r; }; }
+/* ficha: sello + cambiar estado */
+{ const _h = hojaDetalle; hojaDetalle = function (id) { _h(id); const x = datos.lecturas.find((l) => l.id === id); if (!x) return; const hp = $("hoja").querySelector(".h-peso"); if (!hp) return;
+  hp.insertAdjacentHTML("beforebegin", `<div class="vq f"><small>VERIFICACIÓN · ${VER[verDe(x)].n.toUpperCase()}</small><div class="vt-z">${sello(x, true)}</div>${barraVer(x, true)}</div>`);
+  ligarVer($("hoja").querySelector(".vq.f"), () => hojaDetalle(id)); }; }
+/* lista de cajas: resumen + filtro por estado + sello pequeño */
+let FVR = "";
+{ const _ir = ir; ir = function (v) { if (v !== "cajas") FVR = ""; _ir(v); }; }
+{ const _f = filtradas; filtradas = function () { const r = _f(); return FVR ? r.filter((x) => verDe(x) === FVR) : r; }; }
+{ const _l = listaCajas; listaCajas = function () { _l(); const L = datos.lecturas, lista = $("lista"); if (!lista) return;
+  for (const x of L) { const e = verDe(x); const el = lista.querySelector(`[data-det="${x.id}"]`); if (!el) continue; el.dataset.ver = e;
+    const ch = el.querySelector(".chips"); if (ch && e !== "pend") ch.insertAdjacentHTML("afterbegin", `<span class="ch vch ${e}">${e === "ok" ? TICK + "Aprobada" : ALRT + "Revisar"}</span>`); }
+  if (!L.length) return; const n = { ok: 0, rev: 0, pend: 0 }; L.forEach((x) => n[verDe(x)]++);
+  lista.insertAdjacentHTML("afterbegin", `<div class="vsum">${["ok", "rev", "pend"].map((k) => `<button class="${FVR === k ? "on" : ""}" data-vf="${k}" style="--vc:${VER[k].c};--vbg:${VER[k].bg}">${k === "ok" ? TICK : k === "rev" ? ALRT : ""}<b>${n[k]}</b><span>${VER[k].n}</span></button>`).join("")}</div>`);
+  lista.querySelectorAll("[data-vf]").forEach((b) => (b.onclick = () => { FVR = FVR === b.dataset.vf ? "" : b.dataset.vf; listaCajas(); pintarTotales(); })); }; }
+/* aviso en ESCANEAR si hay cajas a revisar */
+$("vencBan").insertAdjacentHTML("afterend", `<div id="verBan"></div>`);
+function pintarVerBan() { const n = datos.lecturas.filter((x) => verDe(x) === "rev").length, el = $("verBan"); if (!el) return;
+  el.innerHTML = n ? `<button class="v-ban" style="--vc:${VER.rev.c};--vbg:${VER.rev.bg};--vtx:#7a3a0a"><span class="v-ban-i">${ALRT}</span><span><b>${n} ${n === 1 ? "caja marcada" : "cajas marcadas"} para revisar</b><small>Toque para verlas</small></span><em>›</em></button>` : "";
+  if (n) el.querySelector("button").onclick = () => { limpiarFiltros(); FVR = "rev"; ir("cajas"); }; }
+{ const _p = pintar; pintar = function () { _p(); pintarVerBan(); }; }
+pintarVerBan();
+const verTxt = (x) => { const v = x.ver; return !v ? ["Sin verificar", ""] : v.e === "ok" ? [`Aprobada · ${v.por || ""} · ${fmtHora(v.t)}`, ""] : [`A revisar · ${v.por || ""} · ${fmtHora(v.t)}`, `${v.motivo || ""}${v.detalle ? " · " + v.detalle : ""}`]; };
 </script>
 </body>
 </html>
