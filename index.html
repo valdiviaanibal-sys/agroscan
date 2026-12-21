@@ -841,6 +841,45 @@ body.bloq #login{display:block}
 .nueva-ver{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:350;display:flex;align-items:center;gap:8px;padding:10px 10px 10px 14px;border-radius:16px;background:#0d3b40;color:#fff;box-shadow:0 12px 30px rgba(0,0,0,.35);font-size:13.5px;max-width:560px;margin:0 auto;animation:ent .35s var(--ease)}
 .nueva-ver span{flex:1;min-width:0}.nueva-ver button{border:0;border-radius:10px;font:inherit;font-weight:800;cursor:pointer}
 #nvAct{background:#14a38b;color:#fff;height:38px;padding:0 12px;font-size:12.5px}#nvX{background:transparent;color:#cfe9e3;width:32px;height:38px}
+
+/* ================= v30 · Escáner PRO pantalla completa ================= */
+.sp-top,.sp-chk,.sp-bot,.sp-cajas{display:none}
+body.sp-on{overflow:hidden}
+body.sp-on .visor{position:fixed!important;inset:0!important;z-index:55;margin:0!important;border:0!important;border-radius:0!important;aspect-ratio:auto!important;background:#000!important;display:block!important}
+body.sp-on .visor video{object-fit:cover}
+body.sp-on .visor img.foto{object-fit:contain;background:#05161a}
+body.sp-on .visor .visor-barra,body.sp-on #btnCaptura{display:none!important}
+body.sp-on .sp-top{display:flex;position:absolute;z-index:4;left:0;right:0;top:0;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 14px 22px;background:linear-gradient(180deg,rgba(0,0,0,.6),transparent)}
+.sp-tit{flex:1;min-width:0;text-align:center;color:#fff}.sp-tit b{display:block;font-size:15px;letter-spacing:.3px}.sp-tit small{font-size:11px;opacity:.75}
+.sp-ic{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.16);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:grid;place-items:center;cursor:pointer;flex:none}
+.sp-ic svg{width:22px;height:22px;stroke:#fff}.sp-ic.on{background:#ffd54a}.sp-ic.on svg{stroke:#3a2a00;fill:#3a2a00}
+/* ventana de lectura con máscara oscura alrededor */
+body.sp-on .visor .marco{position:absolute;inset:auto;left:50%;top:44%;transform:translate(-50%,-50%);width:min(90vw,560px);height:min(42vh,calc(min(90vw,560px)*.56));border-radius:18px;box-shadow:0 0 0 200vmax rgba(0,0,0,.52);z-index:2;pointer-events:none}
+body.sp-on .visor[data-e=foto] .marco{box-shadow:none;opacity:.0}
+body.sp-on .visor .marco i{width:34px;height:34px;border-color:#3be0b0!important;border-width:4px!important}
+body.sp-on .visor .laser{z-index:3;left:calc(50% - min(45vw,280px));right:calc(50% - min(45vw,280px));background:linear-gradient(90deg,transparent,#3be0b0,transparent);box-shadow:0 0 12px #3be0b0}
+.sp-cajas{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
+body.sp-on .sp-cajas{display:block}
+body.sp-on .sp-chk{display:flex;position:absolute;z-index:4;left:0;right:0;top:calc(44% + min(21vh,calc(min(90vw,560px)*.28)) + 14px);justify-content:center;gap:8px;flex-wrap:wrap;padding:0 12px}
+.sp-chk span{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;background:rgba(0,0,0,.55);color:#e8f4f1;font-size:12.5px;font-weight:700;backdrop-filter:blur(6px);transition:background .2s}
+.sp-chk i{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.6);box-sizing:border-box;transition:all .2s}
+.sp-chk span.ok{background:rgba(20,163,139,.9);color:#fff}.sp-chk span.ok i{border-color:#fff;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20 6L9 17l-5-5' fill='none' stroke='%2314a38b' stroke-width='4'/%3E%3C/svg%3E") center/11px no-repeat}
+body.sp-on .visor[data-e=vivo] .sp-bot{display:flex}
+.sp-bot{position:absolute;z-index:4;left:0;right:0;bottom:0;flex-direction:column;align-items:center;gap:12px;padding:26px 18px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(0deg,rgba(0,0,0,.7),transparent)}
+.sp-zoom{display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(0,0,0,.45);backdrop-filter:blur(6px)}
+.sp-zoom button{min-width:44px;height:32px;border-radius:999px;border:0;background:transparent;color:#fff;font:inherit;font-size:13px;font-weight:800;cursor:pointer}.sp-zoom button.on{background:#fff;color:#0d3b40}
+.sp-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;width:100%;max-width:420px}
+.sp-n{color:#fff;display:flex;align-items:center;gap:8px}.sp-n b{font-size:26px;font-variant-numeric:tabular-nums}.sp-n small{font-size:10.5px;line-height:1.15;opacity:.8}
+.sp-shot{width:76px;height:76px;border-radius:50%;border:4px solid #fff;background:transparent;padding:5px;cursor:pointer}
+.sp-shot span{display:block;width:100%;height:100%;border-radius:50%;background:#14a38b;transition:transform .12s}.sp-shot:active span{transform:scale(.88)}
+.sp-man{justify-self:end}
+.sp-hint{color:#fff;opacity:.7;font-size:11.5px}
+body.sp-on .visor .proc{z-index:5;left:16px;right:16px;bottom:auto;top:calc(76px + env(safe-area-inset-top))}
+body.sp-on .visor[data-e=foto] .sp-top{display:flex}
+body.sp-on .visor[data-e=foto] #spLuz{visibility:hidden}
+body.sp-on .visor[data-e=foto] .sp-chk{top:auto;bottom:calc(24px + env(safe-area-inset-bottom))}
+body.sp-on .tabs,body.sp-on .totales{visibility:hidden}
+@media(prefers-reduced-motion:reduce){body.sp-on .visor .laser{animation:none}}
 </style>
 </head>
 <body>
@@ -3315,8 +3354,9 @@ $("btnCaptura").onclick = async () => {
 
 
 /* ================================================================ VERSIÓN, NOVEDADES Y DERECHOS */
-const APP = { v: "29", fecha: "2026-12-21", titular: "Aníbal Valdivia", sitio: "avaldiviai.cl" };
+const APP = { v: "30", fecha: "2026-12-21", titular: "Aníbal Valdivia", sitio: "avaldiviai.cl" };
 const NOVEDADES = [
+  ["30", "2026-12-21", ["Escáner a pantalla completa con controles compactos", "Usa el lector de códigos del propio teléfono (Android) además del de AGROSCAN", "Marca en verde los códigos detectados y muestra qué falta leer", "Botón de captura en alta resolución y contador de la sesión"]],
   ["29", "2026-12-21", ["Versión y novedades al pie de la app", "Aviso cuando hay una versión nueva", "Leyenda de derechos reservados"]],
   ["28", "2026-12-21", ["Lee códigos más pequeños (foto a resolución completa, zonas ampliadas)", "Cámara en vivo con zoom 1×/2×/3× y botón CAPTURAR"]],
   ["27", "2026-12-20", ["Código de configuración para preparar otros teléfonos"]],
@@ -3357,6 +3397,71 @@ function pintarAvisoVer(r) {
 }
 buscarVersion(false); setInterval(() => buscarVersion(false), 15 * 60000);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") buscarVersion(false); });
+
+
+/* ================================================================ ESCÁNER PRO: pantalla completa, motor nativo (ML Kit) + zxing, cuadros de detección y checklist */
+let BD = null;
+if ("BarcodeDetector" in window) BarcodeDetector.getSupportedFormats().then((f) => { if (f.includes("code_128")) BD = new BarcodeDetector({ formats: f.filter((x) => ["code_128", "ean_13", "itf", "code_39", "data_matrix", "qr_code"].includes(x)) }); }).catch(() => {});
+async function nativo(src) { if (!BD) return []; try { return (await BD.detect(src)).map((b) => ({ t: b.rawValue, pts: b.cornerPoints, nat: 1 })); } catch (e) { return []; } }
+/* foto: primero el motor nativo del teléfono, después el lector propio */
+{ const _lf = leerFoto; leerFoto = async function (archivo, avance) {
+  if (BD) { try { avance("Leyendo con el motor del teléfono…"); const bmp = await createImageBitmap(archivo, { imageOrientation: "from-image" }); const t = (await nativo(bmp)).map((r) => r.t); if (tieneTodo(t)) return t;
+    const r = await _lf(archivo, avance); r.push(...t.filter((x) => !r.includes(x))); return r; } catch (e) {} }
+  return _lf(archivo, avance); }; }
+
+/* ---- interfaz de pantalla completa (reutiliza el visor: mismo flujo, otra presentación) ---- */
+const vz = $("visor");
+vz.insertAdjacentHTML("afterbegin", `<canvas class="sp-cajas" id="spCajas"></canvas>`);
+vz.insertAdjacentHTML("beforeend", `
+  <div class="sp-top"><button class="sp-ic" id="spX" aria-label="Cerrar escáner"><svg class="i" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+    <div class="sp-tit"><b>Escáner de etiquetas</b><small id="spMot">${BD ? "Motor del teléfono + AGROSCAN" : "Motor AGROSCAN"}</small></div>
+    <button class="sp-ic" id="spLuz" aria-label="Linterna"><svg class="i" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></button></div>
+  <div class="sp-chk" id="spChk"><span data-k="sup"><i></i>Código superior</span><span data-k="peso"><i></i>Barra con peso</span></div>
+  <div class="sp-bot"><div class="sp-zoom" id="spZoom">${[1, 2, 3].map((z) => `<button data-z="${z}" class="${z === 1 ? "on" : ""}">${z}×</button>`).join("")}</div>
+    <div class="sp-row"><div class="sp-n"><b id="spN">0</b><small>en esta<br>sesión</small></div>
+      <button class="sp-shot" id="spShot" aria-label="Capturar en alta resolución"><span></span></button>
+      <button class="sp-ic sp-man" id="spMan" aria-label="Escribir código"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M7 16h10"/></svg></button></div>
+    <small class="sp-hint">Toque el círculo para capturar en alta resolución</small></div>`);
+$("spX").onclick = () => { cerrarVivo(); setVisor("idle", ""); estado(""); document.body.classList.remove("sp-on"); };
+$("spLuz").onclick = () => { $("btnLinterna").click(); setTimeout(() => $("spLuz").classList.toggle("on", !!pistaLinterna), 120); };
+$("spShot").onclick = () => $("btnCaptura").click();
+$("spMan").onclick = () => { $("spX").click(); $("btnManual").click(); };
+$("spZoom").onclick = (e) => { const b = e.target.closest("[data-z]"); if (!b) return; $("spZoom").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); fijarZoom(+b.dataset.z); };
+/* la pantalla completa se activa con la cámara y con el análisis de fotos */
+{ const _sv = setVisor; setVisor = function (e, url) { _sv(e, url); const on = e === "vivo" || e === "foto"; document.body.classList.toggle("sp-on", on); if (!on) { limpiarCajas(); pintarChk([]); }
+  if (e === "vivo") { spSesion = datos.lecturas.length; $("spN").textContent = "0"; $("spLuz").classList.remove("on"); $("spZoom").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.z === "1")); } }; }
+let spSesion = 0;
+{ const _r = registrar; registrar = function (...a) { const r = _r.apply(this, a); if (document.body.classList.contains("sp-on")) { $("spN").textContent = Math.max(0, datos.lecturas.length - spSesion); } return r; }; }
+function pintarChk(textos) {
+  const partes = [...new Set(textos.map(norm).filter(Boolean))].map(interpretar), sup = partes.some((p) => p.tipo === "SUPERIOR"), peso = partes.some((p) => p.gramos !== undefined);
+  $("spChk").querySelector('[data-k="sup"]').classList.toggle("ok", sup); $("spChk").querySelector('[data-k="peso"]').classList.toggle("ok", peso);
+}
+function limpiarCajas() { const c = $("spCajas"); c.getContext("2d").clearRect(0, 0, c.width, c.height); }
+function dibujarCajas(dets, vw, vh) {
+  const c = $("spCajas"), W = c.clientWidth, H = c.clientHeight, dpr = devicePixelRatio || 1; if (!W) return;
+  if (c.width !== Math.round(W * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+  const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const z = zoomD || 1, s = Math.max(W / vw, H / vh) * z, ox = (W - vw * s) / 2, oy = (H - vh * s) / 2;
+  for (const d of dets) { if (!d.pts || d.pts.length < 4) continue; const ok = !!interpretar(norm(d.t) || "") ;
+    g.beginPath(); d.pts.forEach((p, i) => (i ? g.lineTo : g.moveTo).call(g, ox + p.x * s, oy + p.y * s)); g.closePath();
+    g.lineWidth = 3; g.strokeStyle = "#3be0b0"; g.fillStyle = "rgba(59,224,176,.18)"; g.fill(); g.stroke(); }
+}
+/* bucle en vivo: motor nativo en cada cuadro + lector propio alternado, con cuadros y checklist */
+const _tick2v = tick2;
+tick2 = async function () {
+  const v = $("video"); if (ocupado || !v.videoWidth || $("velo").classList.contains("on")) return;
+  if (BD) {
+    ocupado = true; let dets = [];
+    try { dets = await nativo(v); } catch (e) {} finally { ocupado = false; }
+    const ahora = Date.now(); if (dets.length) { ventana.push(...dets.map((d) => [ahora, d.t])); dibujarCajas(dets, v.videoWidth, v.videoHeight); } else limpiarCajas();
+    ventana = ventana.filter(([t]) => ahora - t < 1800); const juntos = [...new Set(ventana.map(([, t]) => t))]; pintarChk(juntos);
+    const r = combinar(juntos);
+    if (r.ok && r.clave !== ultimaClave) { ultimaClave = r.clave; ultimaVez = ahora; const cv = document.createElement("canvas"), k = Math.min(1, 1600 / v.videoWidth); cv.width = v.videoWidth * k; cv.height = v.videoHeight * k; cv.getContext("2d").drawImage(v, 0, 0, cv.width, cv.height); fotoPend = await miniatura(cv); registrar(juntos, "cámara"); ventana = []; return; }
+    if (!r.ok && !dets.length && ahora - ultimaVez > 1500) ultimaClave = "";
+    if (r.ok) return; /* ya leída: espera otra etiqueta */
+  }
+  await _tick2v(); pintarChk([...new Set(ventana.map(([, t]) => t))]);
+};
 </script>
 </body>
 </html>
