@@ -880,6 +880,20 @@ body.sp-on .visor[data-e=foto] #spLuz{visibility:hidden}
 body.sp-on .visor[data-e=foto] .sp-chk{top:auto;bottom:calc(24px + env(safe-area-inset-bottom))}
 body.sp-on .tabs,body.sp-on .totales{visibility:hidden}
 @media(prefers-reduced-motion:reduce){body.sp-on .visor .laser{animation:none}}
+
+/* ================= v31 · líneas de producto ================= */
+.ln-acc{margin:4px 0 10px}
+.ln-g{border-left:4px solid var(--lc);border-radius:12px;padding:2px 0 2px 10px;margin:0 0 12px}
+.ln-h{display:flex;align-items:center;gap:8px;margin:4px 0 8px}.ln-h div{flex:1;min-width:0}.ln-h b{display:block;font-size:14.5px}.ln-h small{font-size:11.5px;color:var(--sutil)}
+.ln-h .ed{padding:6px 8px}
+.ln-dot{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--lc);flex:none;vertical-align:middle}
+.ln-b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ln-rm{margin-bottom:12px}.ln-rmh{display:flex;align-items:center;gap:8px;margin-bottom:6px}.ln-rmh .em{width:40px;height:30px;display:grid;place-items:center;font-size:18px}.ln-rmh b{font-size:15px}
+.ln-rl{border:1px solid var(--n100);border-left:4px solid var(--lc);border-radius:12px;margin:0 0 6px;background:#fff}
+.ln-rl summary{display:flex;align-items:center;gap:8px;padding:9px 10px;cursor:pointer;list-style:none}.ln-rl summary::-webkit-details-marker{display:none}
+.ln-rl summary b{flex:1;font-size:14px}.ln-rl summary em,.ln-rp em{font-style:normal;font-size:12.5px;font-weight:700;color:var(--sutil);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ln-rp{display:flex;justify-content:space-between;gap:8px;padding:6px 10px 6px 28px;border-top:1px dashed var(--n100);font-size:13px}
+.vr-m .ln-dot{margin-right:2px}
 </style>
 </head>
 <body>
@@ -1970,7 +1984,7 @@ function pintarProductos() {
   const tarj = (e) => { const p = e.p, vacio = e.n === 0;
     return `<div class="prod pr" style="${pStyle(p)}"><div class="cab"><div><b>${esc(p.nombre)}</b><small>${p.cod} · ${e.key}</small></div>
       <span class="ch ${vacio ? "am" : ""}">${vacio ? "Sin cajas aún" : e.n + " caja" + (e.n === 1 ? "" : "s") + " · " + kgf(e.g) + " kg"}</span></div>
-      <div class="pr-bt"><button class="ed" data-pe="${e.key}">${ic("edit")}Editar nombre</button>${vacio && registrados[e.key] ? `<button class="ed rj" data-pq="${e.key}">${ic("trash")}Quitar</button>` : ""}</div></div>`; };
+      <div class="pr-bt"><button class="ed" data-pe="${e.key}">${ic("edit")}Editar nombre</button><button class="ed ln-b" data-pl="${e.key}">${ic("box")}${lineaDe(e.key) ? "Línea: " + esc(lineaDe(e.key).n) : "Asignar línea"}</button>${vacio && registrados[e.key] ? `<button class="ed rj" data-pq="${e.key}">${ic("trash")}Quitar</button>` : ""}</div></div>`; };
   $("productos").innerHTML = `
     <div class="card"><div class="pr-top"><div><b>Productos y marcas</b><small>${todos.length} producto${todos.length === 1 ? "" : "s"} · ${Object.keys(MARCAS).length} marca${Object.keys(MARCAS).length === 1 ? "" : "s"}</small></div></div>
       <div class="pr-acc"><button class="btn prim verde" id="bNuevoProd">${ic("box")}+ NUEVO PRODUCTO</button><button class="btn" id="bNuevaMarca">${ic("info")}+ NUEVA MARCA</button></div>
@@ -1980,9 +1994,13 @@ function pintarProductos() {
     ${orden.length ? orden.map(([s, es]) => { const m = MARCAS[s] || OTRA, n = es.reduce((a, e) => a + e.n, 0), g = es.reduce((a, e) => a + e.g, 0);
       return `<div class="card pr-g" style="${pStyle({ marca: m })}"><div class="pr-gh"><span class="em">${emb(m)}</span><div><b>${esc(m.n)}</b><small>Serie ${s || "—"} · ${es.length} producto${es.length === 1 ? "" : "s"} · ${n} caja${n === 1 ? "" : "s"} · ${kgf(g)} kg</small></div></div>
         ${MARCAS[s] ? `<div class="pr-bt" style="margin:8px 0 10px"><button class="ed" data-ml="${s}">${ic("edit")}Logo</button><button class="ed" data-me="${s}">${ic("edit")}Editar marca</button></div>` : ""}
-        ${es.sort((a, b) => a.p.nombre.localeCompare(b.p.nombre)).map(tarj).join("")}</div>`; }).join("")
+        ${MARCAS[s] ? `<div class="pr-bt ln-acc"><button class="ed" data-ln="${s}">${ic("box")}+ Nueva línea</button></div>` : ""}
+        ${gruposLinea(s, es).map(([ln, xs]) => `<div class="ln-g" style="--lc:${ln ? ln.c : "#8393a9"}"><div class="ln-h"><span class="ln-dot"></span><div><b>${ln ? esc(ln.n) : "Sin línea"}</b><small>${xs.length} producto${xs.length === 1 ? "" : "s"} · ${xs.reduce((a, e) => a + e.n, 0)} cajas · ${kgf(xs.reduce((a, e) => a + e.g, 0))} kg</small></div>${ln ? `<span class="pr-bt" style="margin:0"><button class="ed" data-lne="${ln.id}" aria-label="Editar línea">${ic("edit")}</button></span>` : ""}</div>${xs.sort((a, b) => a.p.nombre.localeCompare(b.p.nombre)).map(tarj).join("")}</div>`).join("")}</div>`; }).join("")
       : `<div class="vacio"><b>${q ? "Sin resultados" : "Aún no hay productos"}</b>${q ? "Pruebe con otra búsqueda." : "Cree uno con «Nuevo producto» o escanee una caja y aparecerá solo."}</div>`}`;
   const c = $("productos");
+  c.querySelectorAll("[data-ln]").forEach((b) => (b.onclick = () => pedirAdmin("Crear línea", () => hojaLinea(b.dataset.ln, ""))));
+  c.querySelectorAll("[data-lne]").forEach((b) => (b.onclick = () => pedirAdmin("Editar línea", () => hojaLinea(LN.lineas[b.dataset.lne].serie, b.dataset.lne))));
+  c.querySelectorAll("[data-pl]").forEach((b) => (b.onclick = () => pedirAdmin("Asignar línea", () => hojaAsignarLinea(b.dataset.pl))));
   $("bNuevoProd").onclick = () => hojaNuevoProducto(); $("bNuevaMarca").onclick = () => hojaMarca(""); $("bImp").onclick = elegirCatalogo; $("bPlan").onclick = () => descargar(plantillaCatalogo(), "plantilla_productos.xlsx");
   $("pq").oninput = (e) => { PQ = e.target.value; const pos = e.target.selectionStart; pintarProductos(); const i = $("pq"); i.focus(); i.setSelectionRange(pos, pos); };
   c.querySelectorAll("[data-pe]").forEach((b) => (b.onclick = () => hojaProducto(b.dataset.pe)));
@@ -2098,20 +2116,20 @@ function filasDeCsv(txt) {
     else if (ch === '"') q = true; else if (ch === sep) { f.push(c); c = ""; } else if (ch === "\n" || ch === "\r") { if (ch === "\r" && txt[i + 1] === "\n") i++; f.push(c); filas.push(f); f = []; c = ""; } else c += ch; }
   if (c || f.length) { f.push(c); filas.push(f); } return [filas.filter((r) => r.some((x) => String(x).trim()))];
 }
-const SIN = { cod: ["codigo", "cod", "codigo producto", "codigo de producto", "code", "ean", "gtin", "codigo interno", "codigo de barras"], nom: ["producto", "nombre", "nombre producto", "descripcion", "articulo", "item", "nombre del producto"], mar: ["marca", "brand"], pro: ["proveedor", "supplier", "fabricante"], ser: ["serie"] };
+const SIN = { cod: ["codigo", "cod", "codigo producto", "codigo de producto", "code", "ean", "gtin", "codigo interno", "codigo de barras"], nom: ["producto", "nombre", "nombre producto", "descripcion", "articulo", "item", "nombre del producto"], mar: ["marca", "brand"], lin: ["linea", "linea de producto", "categoria", "familia", "subcategoria", "tipo", "grupo"], pro: ["proveedor", "supplier", "fabricante"], ser: ["serie"] };
 const idxCol = (cab, k) => cab.findIndex((h) => SIN[k].includes(normT(h)));
 function analizarFilas(hojas) {
   const items = [], errores = []; let sinCab = false;
   for (const filas of hojas) {
     let hi = -1; for (let i = 0; i < Math.min(filas.length, 12); i++) { const c = filas[i]; if (idxCol(c, "cod") >= 0 && (idxCol(c, "nom") >= 0 || idxCol(c, "mar") >= 0)) { hi = i; break; } }
-    let ic0, in0, im0, ip0; if (hi >= 0) { const c = filas[hi]; ic0 = idxCol(c, "cod"); in0 = idxCol(c, "nom"); im0 = idxCol(c, "mar"); ip0 = idxCol(c, "pro"); } else { ic0 = 0; in0 = 1; im0 = 2; ip0 = 3; if (filas.length) sinCab = true; }
+    let ic0, in0, im0, ip0, iLin = -1; if (hi >= 0) { const c = filas[hi]; ic0 = idxCol(c, "cod"); in0 = idxCol(c, "nom"); im0 = idxCol(c, "mar"); ip0 = idxCol(c, "pro"); iLin = idxCol(c, "lin"); } else { ic0 = 0; in0 = 1; im0 = 2; ip0 = 3; if (filas.length) sinCab = true; }
     filas.slice(hi + 1).forEach((f, j) => {
       let raw = String(f[ic0] ?? "").replace(/\D/g, ""); if (!raw && !String(f[in0] ?? "").trim()) return;
       if (raw.length === 10) raw = "0" + raw;
       const nombre = String(f[in0] ?? "").trim(), marca = String(f[im0] ?? "").trim(), prov = String(f[ip0] ?? "").trim(), n = hi + j + 2;
       if (raw.length < 11) return errores.push(`Fila ${n}: código «${String(f[ic0] ?? "").trim() || "vacío"}» con menos de 11 dígitos`);
       if (nombre.length < 2) return errores.push(`Fila ${n}: sin nombre de producto`);
-      items.push({ key: raw.slice(0, 11), nombre: nombre.slice(0, 60), marca: marca.slice(0, 30), agro: /agrosuper/i.test(prov), prov: prov.slice(0, 40) });
+      items.push({ key: raw.slice(0, 11), nombre: nombre.slice(0, 60), marca: marca.slice(0, 30), agro: /agrosuper/i.test(prov), prov: prov.slice(0, 40), linea: (iLin >= 0 ? String(f[iLin] ?? "").trim() : "").slice(0, 40) });
     });
   }
   return { items, errores, sinCab };
@@ -2126,12 +2144,13 @@ function planImportacion(items, actualizar) {
     if (it.prov && !provMap[s] && !provs.has(s)) provs.set(s, it.prov);
     (existeProd(it.key) ? ya : nuevos).push(it);
   }
-  return { nuevos, ya, marcas, conflictos, sinMarca: [...new Set(nuevos.map((i) => i.key.slice(0, 2)))].filter((s) => !MARCAS[s] && !marcas.has(s)), actualizar, provs };
+  return { nuevos, ya, marcas, conflictos, sinMarca: [...new Set(nuevos.map((i) => i.key.slice(0, 2)))].filter((s) => !MARCAS[s] && !marcas.has(s)), actualizar, provs, items };
 }
 function aplicarImportacion(pl) {
   let c = Object.keys(MARCAS).length;
   for (const [s, m] of pl.marcas) { marcasX[s] = { n: m.n, c: COLORES[c++ % COLORES.length], agro: m.agro }; aplicarMarca(s, marcasX[s]); }
   if (pl.provs) { for (const [s, n] of pl.provs) provMap[s] = provPorNombre(n); gProv(); }
+  if (pl.items) { for (const it of pl.items) if (it.linea) LN.asig[it.key] = lineaPorNombre(it.key.slice(0, 2), it.linea); gLN(); }
   for (const it of pl.nuevos) { registrados[it.key] = { t: Date.now() }; catalogo[it.key] = it.nombre; }
   if (pl.actualizar) for (const it of pl.ya) catalogo[it.key] = it.nombre;
   gMarcas(); gRegs(); gCat(); pintarLeyendas(); pintar(); pintarProductos();
@@ -2165,7 +2184,7 @@ function elegirCatalogo() {
   inp.value = ""; inp.onchange = () => { if (inp.files[0]) importarArchivo(inp.files[0]); }; inp.click();
 }
 function plantillaCatalogo() {
-  const ej = [["01020108241", "Paleta s/plateada marinada", "Super Cerdo", "Agrosuper"], ["02010109709", "Bistec 530 g", "Super Pollo", "Agrosuper"], ["03040511332", "Pechuga cocida", "Sopraval", "Agrosuper"]];
+  const ej = [["01020108241", "Paleta s/plateada marinada", "Super Cerdo", "Agrosuper", "Paletas"], ["02010109709", "Bistec 530 g", "Super Pollo", "Agrosuper", "Trozados"], ["03040511332", "Pechuga cocida", "Sopraval", "Agrosuper", "Pechugas"]];
   const T = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>`, NS = "http://schemas.openxmlformats.org/";
   const est = `${T}<styleSheet xmlns="${NS}spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0B1F3A"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf/><xf fontId="1" fillId="2" applyFont="1" applyFill="1"/><xf numFmtId="0"/></cellXfs></styleSheet>`;
   return zip([
@@ -2174,7 +2193,7 @@ function plantillaCatalogo() {
     ["xl/workbook.xml", `${T}<workbook xmlns="${NS}spreadsheetml/2006/main" xmlns:r="${NS}officeDocument/2006/relationships"><sheets><sheet name="PRODUCTOS" sheetId="1" r:id="rId1"/></sheets></workbook>`],
     ["xl/_rels/workbook.xml.rels", `${T}<Relationships xmlns="${NS}package/2006/relationships"><Relationship Id="rId1" Type="${NS}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${NS}officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
     ["xl/styles.xml", est],
-    ["xl/worksheets/sheet1.xml", hoja(["Código", "Producto", "Marca", "Proveedor"], ej, [18, 34, 20, 16])],
+    ["xl/worksheets/sheet1.xml", hoja(["Código", "Producto", "Marca", "Proveedor", "Línea"], ej, [18, 34, 20, 16, 18])],
   ]);
 }
 
@@ -2230,6 +2249,7 @@ function hoja(cab, filas, anchos, total) {
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${anchos.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${filasXml}</sheetData></worksheet>`;
 }
 
+const lineaLbl = (clave) => { const l = lineaDe(clave); return l ? `${prodDe(clave).marca.n} · ${l.n}` : ""; };
 const corrTxt = (x) => (x.correcciones || []).map((c) => `${kg(c.de, 3)} → ${kg(c.a, 3)} kg · ${c.motivo}: ${c.detalle} · ${c.por} · ${fmtHora(c.t)}`).join(" | ");
 function construirXlsx() {
   const L = datos.lecturas, BX = BANDAS.map((b) => b.xl), MX = [MARCAS["01"].xl, MARCAS["02"].xl, MARCAS["03"].xl, OTRA.xl];
@@ -2246,10 +2266,10 @@ function construirXlsx() {
   const estilos = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.000&quot; kg&quot;"/></numFmts><fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF912018"/><name val="Calibri"/></font></fonts><fills count="12">${fills}</fills><borders count="2"><border/>${bor}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="18">${xfs}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
   const idxMarca = (p) => ({ "01": 13, "02": 14, "03": 15 }[p.serie] || 16);
 
-  const cab = ["N°", "Fecha y hora", "Guía", "Marca", "Producto", "Código interno", "Peso neto (kg)", "Banda de peso", "Peso exacto (etiqueta)", "Elaboración", "Códigos que confirman el peso", "Observación", "Código de barras (peso)", "Todos los códigos leídos", "Origen", "Escaneado por", "Corrección de peso", "Vida útil (días)", "Vencimiento", "Días restantes", "Estado vencimiento", "Proveedor", "Verificación", "Motivo de revisión"];
+  const cab = ["N°", "Fecha y hora", "Guía", "Marca", "Producto", "Código interno", "Peso neto (kg)", "Banda de peso", "Peso exacto (etiqueta)", "Elaboración", "Códigos que confirman el peso", "Observación", "Código de barras (peso)", "Todos los códigos leídos", "Origen", "Escaneado por", "Corrección de peso", "Vida útil (días)", "Vencimiento", "Días restantes", "Estado vencimiento", "Proveedor", "Verificación", "Motivo de revisión", "Línea"];
   const filas = L.map((x, i) => {
     const p = prodDe(x.clave), b = banda(x.gramos);
-    return [i + 1, fmtHora(x.t), x.guia, { t: p.marca.n, s: idxMarca(p) }, { t: p.nombre, s: idxMarca(p) }, x.codigo, { n: x.gramos / 1000, s: 5 + b }, { t: BANDAS[b].n, s: 9 + b }, kg(x.gramosEtq ?? x.gramos, x.decEtq ?? x.dec) + " kg", fFecha(x.elaboracion), x.nPesos >= 2 ? "2 (coinciden)" : "1", x.obs || "", x.clave, (x.codigos && x.codigos.length ? x.codigos : [x.clave]).join(" | "), x.origen, x.por || "", corrTxt(x), ...vencCols(x), provNom(x.clave), ...verTxt(x)];
+    return [i + 1, fmtHora(x.t), x.guia, { t: p.marca.n, s: idxMarca(p) }, { t: p.nombre, s: idxMarca(p) }, x.codigo, { n: x.gramos / 1000, s: 5 + b }, { t: BANDAS[b].n, s: 9 + b }, kg(x.gramosEtq ?? x.gramos, x.decEtq ?? x.dec) + " kg", fFecha(x.elaboracion), x.nPesos >= 2 ? "2 (coinciden)" : "1", x.obs || "", x.clave, (x.codigos && x.codigos.length ? x.codigos : [x.clave]).join(" | "), x.origen, x.por || "", corrTxt(x), ...vencCols(x), provNom(x.clave), ...verTxt(x), lineaLbl(x.clave)];
   });
   const suma = L.reduce((a, x) => a + x.gramos, 0) / 1000;
   const total = L.length ? ["", "", "", "", "", { t: "TOTAL", s: 4 }, { f: `SUM(G2:G${L.length + 1})`, v: suma, s: 3 }, `${L.length} cajas`] : null;
@@ -2264,6 +2284,8 @@ function construirXlsx() {
     subs.push(r); { const pv = provMap[m.k]; if (pv && PROVS[pv]) (agro[pv] = agro[pv] || []).push([r, m]); } r++;
   }
   for (const [pv, rows] of Object.entries(agro)) { const n = rows.reduce((a, [, m]) => a + m.n, 0), g = rows.reduce((a, [, m]) => a + m.g, 0); filas2.push([{ t: "TOTAL PROVEEDOR " + PROVS[pv].n.toUpperCase(), s: 4 }, "", "", { f: rows.map(([x]) => `D${x}`).join("+"), v: n, s: 4 }, { f: rows.map(([x]) => `E${x}`).join("+"), v: g / 1000, s: 3 }]); r++; }
+  { const LL = new Map(); for (const x of L) { const k = lineaLbl(x.clave); if (!k) continue; const e = LL.get(k) || { n: 0, g: 0 }; e.n++; e.g += x.gramos; LL.set(k, e); }
+    if (LL.size) { filas2.push(["", "", "", "", ""]); r++; for (const [k, e] of [...LL].sort()) { filas2.push([{ t: "LÍNEA " + k.toUpperCase(), s: 4 }, "", "", { f: `COUNTIF(LECTURAS!Y2:Y5000,"${k.replace(/"/g, '""')}")`, v: e.n, s: 4 }, { f: `SUMIF(LECTURAS!Y2:Y5000,"${k.replace(/"/g, '""')}",LECTURAS!G2:G5000)`, v: e.g / 1000, s: 3 }]); r++; } } }
   const total2 = prods.length ? [{ t: "TOTAL GENERAL", s: 4 }, "", "", { f: subs.map((x) => `D${x}`).join("+"), v: L.length, s: 4 }, { f: subs.map((x) => `E${x}`).join("+"), v: suma, s: 3 }] : null;
 
   const cab3 = ["Fecha y hora", "Guía", "Producto", "Código de barras", "Origen"];
@@ -2276,7 +2298,7 @@ function construirXlsx() {
     ["xl/workbook.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="LECTURAS" sheetId="1" r:id="rId1"/><sheet name="RESUMEN" sheetId="2" r:id="rId2"/><sheet name="DUPLICADOS" sheetId="3" r:id="rId3"/></sheets></workbook>`],
     ["xl/_rels/workbook.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${R(1)}${R(2)}${R(3)}<Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
     ["xl/styles.xml", estilos],
-    ["xl/worksheets/sheet1.xml", hoja(cab, filas, [5, 20, 16, 14, 28, 28, 16, 14, 20, 13, 18, 30, 46, 60, 22, 18, 60, 12, 14, 12, 18, 22, 34, 40], total)],
+    ["xl/worksheets/sheet1.xml", hoja(cab, filas, [5, 20, 16, 14, 28, 28, 16, 14, 20, 13, 18, 30, 46, 60, 22, 18, 60, 12, 14, 12, 18, 22, 34, 40, 26], total)],
     ["xl/worksheets/sheet2.xml", hoja(cab2, filas2, [30, 28, 16, 9, 16, 14, 14, 14], total2)],
     ["xl/worksheets/sheet3.xml", hoja(cab3, filas3, [20, 16, 28, 46, 12])],
   ]);
@@ -2288,8 +2310,8 @@ $("btnXlsx").onclick = () => hayDatos() && descargar(construirXlsx(), nombreArch
 $("btnCsv").onclick = () => {
   if (!hayDatos()) return;
   const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const f = [["N", "Fecha y hora", "Guia", "Marca", "Producto", "Codigo interno", "Peso neto kg", "Banda", "Elaboracion", "Codigos que confirman", "Observacion", "Codigo de barras", "Todos los codigos", "Origen", "Escaneado por", "Correccion de peso", "Vida util dias", "Vencimiento", "Dias restantes", "Estado vencimiento", "Proveedor", "Verificacion", "Motivo de revision"],
-    ...datos.lecturas.map((x, i) => { const p = prodDe(x.clave); return [i + 1, fmtHora(x.t), x.guia, p.marca.n, p.nombre, x.codigo, (x.gramos / 1000).toFixed(3), BANDAS[banda(x.gramos)].n, fFecha(x.elaboracion), x.nPesos, x.obs || "", x.clave, (x.codigos || [x.clave]).join(" | "), x.origen, x.por || "", corrTxt(x), ...vencCols(x), provNom(x.clave), ...verTxt(x)]; })];
+  const f = [["N", "Fecha y hora", "Guia", "Marca", "Producto", "Codigo interno", "Peso neto kg", "Banda", "Elaboracion", "Codigos que confirman", "Observacion", "Codigo de barras", "Todos los codigos", "Origen", "Escaneado por", "Correccion de peso", "Vida util dias", "Vencimiento", "Dias restantes", "Estado vencimiento", "Proveedor", "Verificacion", "Motivo de revision", "Linea"],
+    ...datos.lecturas.map((x, i) => { const p = prodDe(x.clave); return [i + 1, fmtHora(x.t), x.guia, p.marca.n, p.nombre, x.codigo, (x.gramos / 1000).toFixed(3), BANDAS[banda(x.gramos)].n, fFecha(x.elaboracion), x.nPesos, x.obs || "", x.clave, (x.codigos || [x.clave]).join(" | "), x.origen, x.por || "", corrTxt(x), ...vencCols(x), provNom(x.clave), ...verTxt(x), lineaLbl(x.clave)]; })];
   descargar(new Blob(["\ufeff" + f.map((r) => r.map(q).join(";")).join("\r\n")], { type: "text/csv" }), nombreArchivo("csv"));
 };
 $("btnComp").onclick = async () => {
@@ -2492,7 +2514,9 @@ pintarFx(); pintarTotales();
   const linea = (pts) => pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join("");
   function dibujar() {
     const { W, H } = dim(); if (!W || !H) return;
-    const e = borde(W, H, st.D, st.yb, st.B), cuerpo = "M0 0" + linea(e).replace(/^M/, "L") + "L0 " + H + "Z";
+    for (const k of ["yb", "B", "D", "tyb", "tB", "tD"]) if (!isFinite(st[k])) st[k] = k.endsWith("D") ? prof(W) : k.endsWith("B") ? 0 : 120;
+    const e0 = borde(W, H, st.D, st.yb, st.B); if (e0.some((p) => !isFinite(p[0]))) return;
+    const e = e0, cuerpo = "M0 0" + linea(e).replace(/^M/, "L") + "L0 " + H + "Z";
     if (CLIP) { $("sbFondo").style.clipPath = `path('${cuerpo}')`; $("sbFondo").style.borderRadius = "0"; } P("sbEd").setAttribute("d", linea(e));
     P("sbC1").setAttribute("d", linea(borde(W, H, st.D, st.yb, st.B * 0.6, 12))); P("sbC2").setAttribute("d", linea(borde(W, H, st.D, st.yb, st.B * 0.3, 24)));
   }
@@ -3354,8 +3378,9 @@ $("btnCaptura").onclick = async () => {
 
 
 /* ================================================================ VERSIÓN, NOVEDADES Y DERECHOS */
-const APP = { v: "30", fecha: "2026-12-21", titular: "Aníbal Valdivia", sitio: "avaldiviai.cl" };
+const APP = { v: "31", fecha: "2026-12-21", titular: "Aníbal Valdivia", sitio: "avaldiviai.cl" };
 const NOVEDADES = [
+  ["31", "2026-12-21", ["Líneas de producto: Proveedor → Marca → Línea → Producto", "Resumen y Excel con totales por línea", "El Excel de catálogo acepta la columna «Línea»"]],
   ["30", "2026-12-21", ["Escáner a pantalla completa con controles compactos", "Usa el lector de códigos del propio teléfono (Android) además del de AGROSCAN", "Marca en verde los códigos detectados y muestra qué falta leer", "Botón de captura en alta resolución y contador de la sesión"]],
   ["29", "2026-12-21", ["Versión y novedades al pie de la app", "Aviso cuando hay una versión nueva", "Leyenda de derechos reservados"]],
   ["28", "2026-12-21", ["Lee códigos más pequeños (foto a resolución completa, zonas ampliadas)", "Cámara en vivo con zoom 1×/2×/3× y botón CAPTURAR"]],
@@ -3462,6 +3487,63 @@ tick2 = async function () {
   }
   await _tick2v(); pintarChk([...new Set(ventana.map(([, t]) => t))]);
 };
+
+
+/* ================================================================ LÍNEAS DE PRODUCTO: Proveedor → Marca → Línea → Producto */
+const LSLN = "agroscan.prueba.lineas.v1";
+let LN = { lineas: {}, asig: {} }; try { LN = Object.assign(LN, JSON.parse(localStorage.getItem(LSLN) || "{}")); } catch (e) {}
+function gLN() { try { localStorage.setItem(LSLN, JSON.stringify(LN)); } catch (e) {} }
+const lineaDe = (key) => { const id = LN.asig[String(key).slice(0, 11)], l = id && LN.lineas[id]; return l ? { id, ...l } : null; };
+const lineasDeSerie = (s) => Object.entries(LN.lineas).filter(([, l]) => l.serie === s).map(([id, l]) => ({ id, ...l })).sort((a, b) => a.n.localeCompare(b.n, "es"));
+function lineaPorNombre(serie, n) { const e = Object.entries(LN.lineas).find(([, l]) => l.serie === serie && normT(l.n) === normT(n)); if (e) return e[0];
+  const id = "l" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); LN.lineas[id] = { n: n.trim(), serie, c: COLORES[(lineasDeSerie(serie).length + 2) % COLORES.length] }; return id; }
+function gruposLinea(s, es) {
+  const m = new Map(); for (const ln of lineasDeSerie(s)) m.set(ln.id, [ln, []]); const sin = [];
+  for (const e of es) { const l = lineaDe(e.key); if (l && m.has(l.id)) m.get(l.id)[1].push(e); else sin.push(e); }
+  const out = [...m.values()].filter(([, xs]) => xs.length || true); if (sin.length) out.push([null, sin]); return out;
+}
+const lineaTxt = (clave) => { const l = lineaDe(clave); return l ? l.n : ""; };
+/* crear / editar línea */
+function hojaLinea(serie, id, err = "", v = null) {
+  const ed = !!LN.lineas[id], l = LN.lineas[id] || { n: "", c: COLORES[(lineasDeSerie(serie).length + 2) % COLORES.length] }, st = v || { n: l.n, c: l.c }, m = MARCAS[serie] || OTRA;
+  const prods = listaProductos().filter((e) => e.p.serie === serie), sel = v ? v.sel : prods.filter((e) => LN.asig[e.key] === id).map((e) => e.key);
+  abrirHoja({ foco: !ed, color: st.c, icono: emb(m), titulo: ed ? "Editar línea" : "Nueva línea", sub: `${esc(m.n)} · agrupa productos parecidos`,
+    cuerpo: `${err ? `<div class="h-aviso rj">${err}</div>` : ""}
+      <label class="campo" style="margin-top:0"><span>Nombre de la línea</span><input type="text" id="lnN" maxlength="40" value="${esc(st.n)}" placeholder="Ej.: Jamones, Pechugas, Embutidos"></label>
+      <div class="campo"><span>Color</span><div class="sws">${COLORES.map((c) => `<button type="button" class="sw ${c === st.c ? "on" : ""}" data-c="${c}" style="background:${c}" aria-label="Color"></button>`).join("")}</div></div>
+      <div class="sec">Productos de esta línea</div>
+      ${prods.length ? prods.sort((a, b) => a.p.nombre.localeCompare(b.p.nombre)).map((e) => { const otra = LN.asig[e.key] && LN.asig[e.key] !== id && LN.lineas[LN.asig[e.key]]; return `<label class="pv-mk"><input type="checkbox" value="${e.key}" ${sel.includes(e.key) ? "checked" : ""}><span><b>${esc(e.p.nombre)}</b><small>${e.p.cod}${otra ? ` · hoy en «${esc(otra.n)}»` : ""}</small></span></label>`; }).join("") : `<p class="nota">Esta marca aún no tiene productos.</p>`}
+      <p class="nota">Cada producto pertenece a una sola línea. El resumen y el Excel suman cajas y kilos por línea.</p>`,
+    botones: [{ t: ed ? "GUARDAR LÍNEA" : "CREAR LÍNEA", cls: "verde", fn: () => {
+      const w = leer(); if (w.n.length < 2) return hojaLinea(serie, id, "Escriba el nombre de la línea.", w);
+      if (Object.entries(LN.lineas).some(([k, x]) => k !== id && x.serie === serie && normT(x.n) === normT(w.n))) return hojaLinea(serie, id, "Ya existe una línea con ese nombre en esta marca.", w);
+      const nid = ed ? id : "l" + Date.now().toString(36); LN.lineas[nid] = { n: w.n, serie, c: w.c };
+      for (const e of prods) { if (w.sel.includes(e.key)) LN.asig[e.key] = nid; else if (LN.asig[e.key] === nid) delete LN.asig[e.key]; }
+      gLN(); auditar("producto", `${ed ? "Editó" : "Creó"} la línea ${w.n} (${m.n}, ${w.sel.length} productos)`); pintar(); pintarProductos();
+    } }, ...(ed ? [{ t: "ELIMINAR LÍNEA", cls: "rojo", fn: () => { const n = LN.lineas[id].n; delete LN.lineas[id]; for (const k of Object.keys(LN.asig)) if (LN.asig[k] === id) delete LN.asig[k]; gLN(); auditar("producto", `Eliminó la línea ${n} (los productos quedan sin línea)`); pintar(); pintarProductos(); } }] : []), { t: "CANCELAR" }] });
+  const h = $("hoja"); function leer() { return { n: $("lnN").value.trim(), c: st.c, sel: [...h.querySelectorAll(".pv-mk input:checked")].map((i) => i.value) }; }
+  h.querySelectorAll(".sw").forEach((b) => (b.onclick = () => { st.c = b.dataset.c; h.querySelectorAll(".sw").forEach((x) => x.classList.toggle("on", x === b)); }));
+}
+function hojaAsignarLinea(key) {
+  const p = prodDe(key + "0".repeat(30)), s = key.slice(0, 2), ls = lineasDeSerie(s), act = lineaDe(key);
+  abrirHoja({ foco: false, color: p.marca.c, icono: emb(p.marca), titulo: "Línea del producto", sub: esc(p.nombre),
+    cuerpo: `<div class="vr-m">${ls.map((l) => `<label><input type="radio" name="lnA" value="${l.id}" ${act && act.id === l.id ? "checked" : ""}><span><i class="ln-dot" style="--lc:${l.c}"></i> ${esc(l.n)}</span></label>`).join("")}<label><input type="radio" name="lnA" value="" ${act ? "" : "checked"}><span>Sin línea</span></label></div>
+      <label class="campo"><span>…o cree una nueva</span><input type="text" id="lnNueva" maxlength="40" placeholder="Ej.: Jamones"></label>`,
+    botones: [{ t: "GUARDAR", cls: "verde", fn: () => { const nueva = $("lnNueva").value.trim(), sel = ($("hoja").querySelector('input[name="lnA"]:checked') || {}).value || "";
+      const id = nueva.length >= 2 ? lineaPorNombre(s, nueva) : sel; if (id) LN.asig[key] = id; else delete LN.asig[key]; gLN();
+      auditar("producto", `${p.nombre}: línea ${id ? LN.lineas[id].n : "(sin línea)"}`); pintar(); pintarProductos(); } }, { t: "CANCELAR" }] });
+}
+/* ficha de la caja: muestra la línea */
+{ const _h = hojaDetalle; hojaDetalle = function (id) { _h(id); const x = datos.lecturas.find((l) => l.id === id); if (!x) return; const l = lineaDe(x.clave), dl = $("hoja").querySelector(".h-grid"); if (l && dl) dl.insertAdjacentHTML("afterbegin", `<dt>Línea</dt><dd><span class="ln-dot" style="--lc:${l.c}"></span> ${esc(l.n)}</dd>`); }; }
+/* resumen: árbol marca → línea → producto */
+{ const _r = pintarResumen; pintarResumen = function () { _r(); const L = datos.lecturas; if (!L.length || !Object.keys(LN.lineas).length) return;
+  const arbol = new Map(); for (const x of L) { const p = prodDe(x.clave), s = p.serie, l = lineaDe(x.clave), lk = l ? l.id : "_"; if (!arbol.has(s)) arbol.set(s, { m: p.marca, ls: new Map() }); const A = arbol.get(s).ls;
+    if (!A.has(lk)) A.set(lk, { l, ps: new Map() }); const P = A.get(lk).ps, k = x.clave.slice(0, 11); if (!P.has(k)) P.set(k, { n: p.nombre, c: 0, g: 0 }); const e = P.get(k); e.c++; e.g += x.gramos; }
+  const sum = (ps) => [...ps.values()].reduce((a, e) => [a[0] + e.c, a[1] + e.g], [0, 0]);
+  const html = `<div class="card ln-res"><h2>Por línea de productos</h2>${[...arbol.values()].map(({ m, ls }) => `<div class="ln-rm" style="--pc:${m.c}"><div class="ln-rmh"><span class="em">${emb(m)}</span><b>${esc(m.n)}</b></div>
+    ${[...ls.values()].sort((a, b) => (a.l ? 0 : 1) - (b.l ? 0 : 1)).map(({ l, ps }) => { const [c, g] = sum(ps); return `<details class="ln-rl" style="--lc:${l ? l.c : "#8393a9"}" open><summary><span class="ln-dot"></span><b>${l ? esc(l.n) : "Sin línea"}</b><em>${c} ${c === 1 ? "caja" : "cajas"} · ${kgf(g, 1)} kg</em></summary>
+      ${[...ps.values()].sort((a, b) => b.g - a.g).map((e) => `<div class="ln-rp"><span>${esc(e.n)}</span><em>${e.c} · ${kgf(e.g, 2)} kg</em></div>`).join("")}</details>`; }).join("")}</div>`).join("")}</div>`;
+  const ref = $("resumen").querySelector(".prov2"); if (ref) ref.insertAdjacentHTML("beforebegin", html); else $("resumen").insertAdjacentHTML("beforeend", html); }; }
 </script>
 </body>
 </html>
