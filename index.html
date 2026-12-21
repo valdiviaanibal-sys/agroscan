@@ -894,6 +894,26 @@ body.sp-on .tabs,body.sp-on .totales{visibility:hidden}
 .ln-rl summary b{flex:1;font-size:14px}.ln-rl summary em,.ln-rp em{font-style:normal;font-size:12.5px;font-weight:700;color:var(--sutil);white-space:nowrap;font-variant-numeric:tabular-nums}
 .ln-rp{display:flex;justify-content:space-between;gap:8px;padding:6px 10px 6px 28px;border-top:1px dashed var(--n100);font-size:13px}
 .vr-m .ln-dot{margin-right:2px}
+
+/* v32 agregar producto a proveedor */
+.pp-mk{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.pp-ch{display:flex;align-items:center;gap:10px;padding:10px;border:2px solid var(--n100);border-radius:14px;background:var(--sup,#fff);text-align:left;cursor:pointer;min-height:56px;font:inherit;color:inherit}
+.pp-ch .em{width:40px;height:30px;display:grid;place-items:center;flex:none}
+.pp-ch b{display:block;font-size:14px}.pp-ch small{font-size:11px;color:var(--sutil)}
+.pp-ch.on{border-color:var(--pc);box-shadow:0 0 0 3px color-mix(in srgb,var(--pc) 22%,transparent);background:color-mix(in srgb,var(--pc) 7%,#fff)}
+.pp-modos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--n100);padding:4px;border-radius:12px}
+.pp-m{border:0;background:transparent;border-radius:9px;padding:10px 4px;font:700 12.5px/1.2 inherit;color:var(--sutil);cursor:pointer;min-height:44px}
+.pp-m.on{background:#fff;color:var(--tx,#0b1526);box-shadow:0 1px 4px rgb(0 0 0/.12)}
+.pp-add{margin:-2px 0 10px 0}
+.pp-pend{margin:6px 0 10px;padding:10px 12px;border:1px dashed #b54708;border-radius:12px;background:#fff7ed}
+.pp-pend>b{font-size:12px;color:#b54708;display:block;margin-bottom:4px}
+.pp-pi{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;font-size:14px}
+.pp-pi small{color:var(--sutil)}
+.pp-ya{border:1px solid var(--n100);border-radius:14px;padding:12px;margin-bottom:14px;background:color-mix(in srgb,var(--ac,#1f7a52) 6%,#fff)}
+.pp-ya>b{display:block;font-size:15px}.pp-ya>small{display:block;font-size:12.5px;color:var(--sutil);margin:2px 0 10px;line-height:1.4}
+.pp-yab{display:flex;flex-direction:column;gap:8px}
+.pp-yab button{display:flex;align-items:center;gap:10px;padding:8px 10px;border:2px solid var(--pvc);border-radius:12px;background:#fff;font:600 14px inherit;color:inherit;text-align:left;cursor:pointer;min-height:52px}
+.pp-yab .pv-av{width:36px;height:36px;font-size:13px}
 </style>
 </head>
 <body>
@@ -3378,8 +3398,9 @@ $("btnCaptura").onclick = async () => {
 
 
 /* ================================================================ VERSIÓN, NOVEDADES Y DERECHOS */
-const APP = { v: "31", fecha: "2026-12-21", titular: "Aníbal Valdivia", sitio: "avaldiviai.cl" };
+const APP = { v: "32", fecha: "2026-12-21", titular: "Aníbal Valdivia", sitio: "avaldiviai.cl" };
 const NOVEDADES = [
+  ["32", "2026-12-21", ["Agregar productos a un proveedor que ya existe: botón «+ Producto» en cada proveedor y marca, hoja guiada Proveedor → Marca → Línea → Nombre → Código.", "El código se lee con una foto de la caja, se escribe, o el producto queda esperando su primera caja y la app lo asocia sola al escanearla.", "«Nuevo proveedor» avisa si el proveedor ya existe y ofrece agregarle el producto."]],
   ["31", "2026-12-21", ["Líneas de producto: Proveedor → Marca → Línea → Producto", "Resumen y Excel con totales por línea", "El Excel de catálogo acepta la columna «Línea»"]],
   ["30", "2026-12-21", ["Escáner a pantalla completa con controles compactos", "Usa el lector de códigos del propio teléfono (Android) además del de AGROSCAN", "Marca en verde los códigos detectados y muestra qué falta leer", "Botón de captura en alta resolución y contador de la sesión"]],
   ["29", "2026-12-21", ["Versión y novedades al pie de la app", "Aviso cuando hay una versión nueva", "Leyenda de derechos reservados"]],
@@ -3544,6 +3565,158 @@ function hojaAsignarLinea(key) {
     ${[...ls.values()].sort((a, b) => (a.l ? 0 : 1) - (b.l ? 0 : 1)).map(({ l, ps }) => { const [c, g] = sum(ps); return `<details class="ln-rl" style="--lc:${l ? l.c : "#8393a9"}" open><summary><span class="ln-dot"></span><b>${l ? esc(l.n) : "Sin línea"}</b><em>${c} ${c === 1 ? "caja" : "cajas"} · ${kgf(g, 1)} kg</em></summary>
       ${[...ps.values()].sort((a, b) => b.g - a.g).map((e) => `<div class="ln-rp"><span>${esc(e.n)}</span><em>${e.c} · ${kgf(e.g, 2)} kg</em></div>`).join("")}</details>`; }).join("")}</div>`).join("")}</div>`;
   const ref = $("resumen").querySelector(".prov2"); if (ref) ref.insertAdjacentHTML("beforebegin", html); else $("resumen").insertAdjacentHTML("beforeend", html); }; }
+
+/* ================================================================ v32 · AGREGAR PRODUCTO A UN PROVEEDOR QUE YA EXISTE
+   Antes, para sumar otro producto de Agrosuper o Sopraval había que saber el código de 11 dígitos y entrar por «Nuevo producto»;
+   varios usuarios terminaban en «Nuevo proveedor». Ahora:
+   - Botón «+ Producto» en cada proveedor y en cada marca, y atajos en la hoja «Nuevo proveedor».
+   - Hoja guiada: Proveedor → Marca → Línea → Nombre → Código.
+   - El código se obtiene escaneando una caja (foto), escribiéndolo, o queda «esperando la primera caja»:
+     al escanear la primera caja nueva de esa marca, la app pregunta si es ese producto y lo asocia sola. */
+const LSPE = "agroscan.prueba.pend.v1";
+let PEND = {}; try { PEND = JSON.parse(localStorage.getItem(LSPE) || "{}"); } catch (e) {}
+function gPend() { try { localStorage.setItem(LSPE, JSON.stringify(PEND)); } catch (e) {} }
+const pendDeSerie = (s) => Object.entries(PEND).filter(([, x]) => x.serie === s).map(([id, x]) => ({ id, ...x }));
+
+function asociarProducto(key, nombre, lineaId) {
+  registrados[key] = registrados[key] || { t: Date.now() }; catalogo[key] = nombre;
+  if (lineaId && LN.lineas[lineaId]) { LN.asig[key] = lineaId; gLN(); }
+  gRegs(); gCat();
+}
+
+/* ---- hoja guiada ---- */
+function hojaProdProv(provId, v = {}) {
+  const provs = provLista();
+  if (!provs.length) return mostrar("aviso", "PRIMERO UN PROVEEDOR", `<p>Cree el proveedor (por ejemplo Agrosuper) y después agregue sus productos.</p>`);
+  const pid = PROVS[provId] ? provId : (v.prov || provs[0][0]), p = PROVS[pid];
+  const series = seriesDe(pid).sort((a, b) => MARCAS[a].n.localeCompare(MARCAS[b].n, "es"));
+  const serie = series.includes(v.serie) ? v.serie : series[0] || "";
+  const lns = serie ? lineasDeSerie(serie) : [];
+  const modo = v.modo || "foto";
+  const st = { prov: pid, serie, n: v.n || "", cod: v.cod || "", linea: v.linea ?? (lns[0] ? "" : ""), lineaNueva: v.lineaNueva || "", modo };
+  abrirHoja({ foco: false, color: p.c, icono: p.logo ? `<img alt="" src="${p.logo}" style="width:100%;height:100%;object-fit:contain;border-radius:10px;background:#fff">` : ic("box"),
+    titulo: "Agregar producto", sub: `${esc(p.n)} · un producto nuevo de un proveedor que ya existe`,
+    cuerpo: `${v.err ? `<div class="h-aviso rj">${v.err}</div>` : ""}
+      <label class="campo" style="margin-top:0"><span>1 · Proveedor</span><select id="ppProv" class="v-in" style="font-weight:700">${provs.map(([id, x]) => `<option value="${id}" ${id === pid ? "selected" : ""}>${esc(x.n)}</option>`).join("")}</select></label>
+      <div class="campo"><span>2 · Marca</span>
+        ${series.length ? `<div class="pp-mk">${series.map((s) => `<button type="button" class="pp-ch ${s === serie ? "on" : ""}" data-pps="${s}" style="--pc:${MARCAS[s].c}"><span class="em">${emb(MARCAS[s])}</span><span><b>${esc(MARCAS[s].n)}</b><small>Serie ${s}</small></span></button>`).join("")}</div>`
+          : `<div class="h-aviso">${esc(p.n)} todavía no tiene marcas. Cree la primera.</div>`}
+        <div class="pr-bt" style="margin-top:8px"><button type="button" class="ed" id="ppNuevaMarca">${ic("info")}+ Otra marca de ${esc(p.n)}</button></div></div>
+      ${serie ? `<label class="campo"><span>3 · Línea <em style="font-weight:500;color:var(--sutil)">(opcional)</em></span><select id="ppLinea" class="v-in"><option value="">Sin línea</option>${lns.map((l) => `<option value="${l.id}" ${l.id === st.linea ? "selected" : ""}>${esc(l.n)}</option>`).join("")}<option value="_nueva" ${st.linea === "_nueva" ? "selected" : ""}>+ Nueva línea…</option></select></label>
+        <label class="campo" id="ppLnWrap" ${st.linea === "_nueva" ? "" : "hidden"}><span>Nombre de la nueva línea</span><input type="text" id="ppLnN" maxlength="40" value="${esc(st.lineaNueva)}" placeholder="Ej.: Jamones, Embutidos"></label>
+        <label class="campo"><span>4 · Nombre del producto</span><input type="text" id="ppN" maxlength="60" value="${esc(st.n)}" placeholder="Ej.: Jamón de pavo 1 kg"></label>
+        <div class="campo"><span>5 · Código de la caja</span>
+          <div class="pp-modos" role="radiogroup">${[["foto", "Escanear una caja"], ["mano", "Escribir código"], ["luego", "Aún no tengo caja"]].map(([k, t]) => `<button type="button" role="radio" aria-checked="${k === modo}" class="pp-m ${k === modo ? "on" : ""}" data-ppm="${k}">${t}</button>`).join("")}</div>
+          ${modo === "foto" ? `<button type="button" class="btn verde" id="ppFoto" style="margin-top:10px;width:100%"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>TOMAR FOTO DE LA ETIQUETA</button><input type="file" id="ppFile" accept="image/*" capture="environment" hidden><div class="nota" id="ppEst">${st.cod ? `Código leído: <b>${esc(st.cod)}</b>` : "La app lee el código de la barra larga y lo completa sola."}</div>` : ""}
+          ${modo === "mano" ? `<input type="text" id="ppCod" inputmode="numeric" autocomplete="off" value="${esc(st.cod)}" placeholder="Primeros 11 dígitos de la barra larga" style="margin-top:10px"><div class="nota" id="ppEst">Debe empezar con <b>${serie}</b> (serie de ${esc(MARCAS[serie].n)}).</div>` : ""}
+          ${modo === "luego" ? `<div class="nota" style="margin-top:10px">Queda <b>esperando su primera caja</b>. Cuando escanee una caja nueva de ${esc(MARCAS[serie].n)}, la app le preguntará si es este producto y lo asocia sola.</div>` : ""}
+        </div>` : ""}`,
+    botones: serie ? [{ t: modo === "luego" ? "GUARDAR PRODUCTO" : "AGREGAR PRODUCTO", cls: "verde", fn: () => guardarProdProv(leerPP()) }, { t: "CANCELAR" }] : [{ t: "CANCELAR" }] });
+  const leerPP = () => ({ prov: $("ppProv").value, serie: st.serie, n: ($("ppN") || {}).value?.trim() || "", linea: ($("ppLinea") || {}).value || "", lineaNueva: ($("ppLnN") || {}).value?.trim() || "", modo: st.modo, cod: $("ppCod") ? $("ppCod").value.replace(/\D/g, "") : st.cod });
+  $("ppProv").onchange = () => hojaProdProv($("ppProv").value, { ...leerPP(), serie: "" });
+  document.querySelectorAll("[data-pps]").forEach((b) => (b.onclick = () => hojaProdProv(pid, { ...leerPP(), serie: b.dataset.pps, linea: "" })));
+  document.querySelectorAll("[data-ppm]").forEach((b) => (b.onclick = () => hojaProdProv(pid, { ...leerPP(), modo: b.dataset.ppm })));
+  $("ppNuevaMarca").onclick = () => { const w = leerPP(); hojaMarca("", { provFijo: pid, luego: (s) => hojaProdProv(pid, { ...w, serie: s }) }); };
+  if ($("ppLinea")) $("ppLinea").onchange = () => { $("ppLnWrap").hidden = $("ppLinea").value !== "_nueva"; if (!$("ppLnWrap").hidden) $("ppLnN").focus(); };
+  if ($("ppFoto")) { $("ppFoto").onclick = () => $("ppFile").click();
+    $("ppFile").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; const w = leerPP(), est = $("ppEst");
+      try { est.textContent = "Leyendo etiqueta…"; const t = await leerFoto(f, (m) => (est.textContent = m)); const r = combinar(t);
+        let d = r && r.clave ? r.clave : ((t || []).map((x) => String(x.t || x).replace(/\D/g, "")).find((x) => x.length >= 11) || "");
+        if (!d || d.length < 11) { est.innerHTML = `<b style="color:var(--rojo)">No se pudo leer el código.</b> Acérquese a la barra larga y evite reflejos, o use «Escribir código».`; return; }
+        hojaProdProv(pid, { ...w, cod: d.slice(0, 11) });
+      } catch (err) { est.innerHTML = `<b style="color:var(--rojo)">No se pudo leer la foto.</b> Pruebe otra vez o use «Escribir código».`; } };
+  }
+  if (!st.n && $("ppN") && modo !== "foto") setTimeout(() => $("ppN").focus(), 60);
+}
+
+function guardarProdProv(w) {
+  const back = (err) => hojaProdProv(w.prov, { ...w, err });
+  if (!w.serie || !MARCAS[w.serie]) return back("Elija la <b>marca</b>.");
+  if (w.n.length < 2) return back("Escriba el <b>nombre</b> del producto.");
+  if (w.linea === "_nueva" && w.lineaNueva.length < 2) return back("Escriba el nombre de la <b>nueva línea</b>.");
+  let key = "";
+  if (w.modo !== "luego") {
+    key = String(w.cod || "").slice(0, 11);
+    if (key.length < 11) return back(w.modo === "foto" ? "Tome la foto de la etiqueta para leer el código, o elija «Aún no tengo caja»." : "El código necesita <b>11 dígitos</b>.");
+    if (key.slice(0, 2) !== w.serie) { const otra = MARCAS[key.slice(0, 2)];
+      return back(`Ese código empieza con <b>${key.slice(0, 2)}</b>${otra ? `, que es la marca <b>${esc(otra.n)}</b>` : ", una serie sin marca"}, no ${esc(MARCAS[w.serie].n)} (serie ${w.serie}). Elija la marca correcta${otra ? "" : " o cree la marca con «+ Otra marca»"}.`); }
+    if (existeProd(key) && catalogo[key]) return back(`Ese código ya existe como <b>${esc(catalogo[key])}</b>. Para cambiarle el nombre use «Editar nombre» en Productos.`);
+  }
+  const lineaId = w.linea === "_nueva" ? lineaPorNombre(w.serie, w.lineaNueva) : w.linea;
+  if (w.linea === "_nueva") gLN();
+  provMap[w.serie] = w.prov; gProv();
+  const m = MARCAS[w.serie], p = PROVS[w.prov], ln = lineaId && LN.lineas[lineaId];
+  if (key) asociarProducto(key, w.n, lineaId);
+  else { const id = "pe" + Date.now().toString(36); PEND[id] = { n: w.n, serie: w.serie, linea: lineaId || "", t: Date.now() }; gPend(); }
+  pintar(); pintarProductos(); if (typeof pintarResumen === "function") pintarResumen();
+  abrirHoja({ color: m.c, icono: emb(m), titulo: key ? "PRODUCTO AGREGADO" : "PRODUCTO ESPERANDO SU PRIMERA CAJA", sub: `${esc(p.n)} · ${esc(m.n)}${ln ? " · " + esc(ln.n) : ""}`,
+    cuerpo: `<div class="h-prod" style="--pc:${m.c}"><span class="em">${emb(m)}</span><div><b>${esc(w.n)}</b><small>${key ? prodDe(key + "0".repeat(30)).cod : "Sin código todavía"}</small></div></div>
+      <p class="nota">${key ? "Sus cajas ya salen con este nombre en Cajas, Resumen y Excel." : `Cuando escanee la primera caja nueva de ${esc(m.n)}, la app le preguntará si es «${esc(w.n)}».`}</p>`,
+    botones: [{ t: `+ OTRO PRODUCTO DE ${esc(p.n.toUpperCase())}`, cls: "verde", fn: () => hojaProdProv(w.prov, { serie: w.serie, linea: lineaId || "", modo: w.modo }) }, { t: "LISTO" }] });
+}
+
+/* ---- al escanear la primera caja de un código nuevo: ¿es un producto en espera? ---- */
+{ const _reg = registrar; registrar = function (crudos, origen, op) {
+  let nuevo = null; try { const r = combinar(crudos); if (r && r.clave && /^\d{41}$/.test(r.clave)) { const k = r.clave.slice(0, 11); if (!existeProd(k) && pendDeSerie(k.slice(0, 2)).length) nuevo = k; } } catch (e) {}
+  const reg = _reg.apply(this, arguments);
+  if (reg && nuevo) setTimeout(() => hojaEsPendiente(nuevo), origen === "cámara" ? 1500 : 700);
+  return reg;
+}; }
+function hojaEsPendiente(key) {
+  const L = pendDeSerie(key.slice(0, 2)); if (!L.length || catalogo[key]) return;
+  const m = MARCAS[key.slice(0, 2)] || OTRA, p = prodDe(key + "0".repeat(30));
+  abrirHoja({ color: m.c, icono: emb(m), titulo: "¿QUÉ PRODUCTO ES ESTA CAJA?", sub: `Código nuevo de ${esc(m.n)} · ${p.cod}`,
+    cuerpo: `<p class="nota" style="margin-top:0">Es la primera caja de este código. Tiene ${L.length === 1 ? "un producto" : L.length + " productos"} esperando su primera caja:</p>
+      ${L.map((x) => `<button type="button" class="pv-row" data-pend="${x.id}" style="--pvc:${m.c};width:100%;margin-top:8px"><span class="pv-av" style="background:${m.c}">${ic("box")}</span><span class="tx"><b>${esc(x.n)}</b><small>${x.linea && LN.lineas[x.linea] ? "Línea " + esc(LN.lineas[x.linea].n) : "Sin línea"}</small></span></button>`).join("")}`,
+    botones: [{ t: "ES OTRO PRODUCTO" }] });
+  document.querySelectorAll("[data-pend]").forEach((b) => (b.onclick = () => { const x = PEND[b.dataset.pend]; if (!x) return;
+    asociarProducto(key, x.n, x.linea); delete PEND[b.dataset.pend]; gPend(); cerrarHoja(); pintar(); pintarProductos();
+    mostrar("ok", "PRODUCTO ASOCIADO", `<p><b>${esc(x.n)}</b> ahora tiene su código (${p.cod}). Esta caja y las siguientes salen con ese nombre.</p>`); }));
+}
+
+/* ---- botones de entrada ---- */
+{ const _p = pintarProductos; pintarProductos = function () { _p(); const c = $("productos"); if (!c) return;
+  /* + Producto en cada proveedor */
+  c.querySelectorAll("[data-pvr]").forEach((b) => { if (b.nextElementSibling && b.nextElementSibling.matches(".pp-add")) return;
+    b.insertAdjacentHTML("afterend", `<div class="pr-bt pp-add"><button type="button" class="ed" data-ppa="${b.dataset.pvr}">${ic("box")}+ Producto de ${esc(PROVS[b.dataset.pvr].n)}</button></div>`); });
+  /* + Producto en cada marca */
+  c.querySelectorAll(".ln-acc [data-ln]").forEach((b) => { const s = b.dataset.ln; if (b.parentElement.querySelector("[data-ppm2]")) return;
+    b.insertAdjacentHTML("beforebegin", `<button class="ed" data-ppm2="${s}">${ic("box")}+ Producto</button>`); });
+  /* productos esperando su primera caja, dentro de su marca */
+  Object.keys(MARCAS).forEach((s) => { const L = pendDeSerie(s); if (!L.length) return; const acc = c.querySelector(`.ln-acc [data-ln="${s}"]`); if (!acc) return;
+    acc.closest(".ln-acc").insertAdjacentHTML("afterend", `<div class="pp-pend"><b>Esperando su primera caja · ${L.length}</b>${L.map((x) => `<div class="pp-pi"><span>${esc(x.n)}${x.linea && LN.lineas[x.linea] ? ` <small>· ${esc(LN.lineas[x.linea].n)}</small>` : ""}</span><span class="pr-bt" style="margin:0"><button class="ed" data-ppq="${x.id}" aria-label="Quitar ${esc(x.n)}">${ic("trash")}</button></span></div>`).join("")}</div>`); });
+  c.querySelectorAll("[data-ppa]").forEach((b) => (b.onclick = () => pedirAdmin("Agregar producto", () => hojaProdProv(b.dataset.ppa))));
+  c.querySelectorAll("[data-ppm2]").forEach((b) => (b.onclick = () => pedirAdmin("Agregar producto", () => hojaProdProv(provMap[b.dataset.ppm2] || "", { serie: b.dataset.ppm2 }))));
+  c.querySelectorAll("[data-ppq]").forEach((b) => (b.onclick = () => pedirAdmin("Quitar producto en espera", () => { delete PEND[b.dataset.ppq]; gPend(); pintarProductos(); })));
+  /* el botón general «Nuevo producto» ahora abre la hoja guiada */
+  const bn = $("bNuevoProd"); if (bn) bn.onclick = () => pedirAdmin("Agregar producto", () => hojaProdProv(""));
+}; }
+
+/* ---- «Nuevo proveedor»: si el proveedor ya existe, ofrecer agregarle el producto ---- */
+{ const _h = hojaProveedor; hojaProveedor = function (id, err, v) { _h.apply(this, arguments); if (PROVS[id]) {
+    const cu = document.querySelector("#hoja .h-cu"); if (cu) cu.insertAdjacentHTML("afterbegin", `<button type="button" class="btn verde" id="ppDesdeProv" style="width:100%;margin-bottom:12px">${ic("box")}+ AGREGAR PRODUCTO A ${esc(PROVS[id].n.toUpperCase())}</button>`);
+    const b = $("ppDesdeProv"); if (b) b.onclick = () => hojaProdProv(id);
+    return; }
+  const provs = provLista(); if (!provs.length) return;
+  const cu = document.querySelector("#hoja .h-cu"); if (!cu) return;
+  cu.insertAdjacentHTML("afterbegin", `<div class="pp-ya"><b>¿El proveedor ya existe?</b><small>Para sumar otro producto (por ejemplo jamón de pavo de Sopraval) no cree un proveedor nuevo: elija el que ya tiene.</small>
+    <div class="pp-yab">${provs.map(([pid, p]) => `<button type="button" data-ppy="${pid}" style="--pvc:${p.c}">${provAv(p)}<span>+ Producto de <b>${esc(p.n)}</b></span></button>`).join("")}</div></div>`);
+  cu.querySelectorAll("[data-ppy]").forEach((b) => (b.onclick = () => hojaProdProv(b.dataset.ppy)));
+  /* aviso si escribe el nombre de un proveedor que ya existe */
+  const inp = $("pv_n"); if (inp) inp.addEventListener("input", () => { const k = normT(inp.value), e = provs.find(([, p]) => normT(p.n) === k);
+    let a = $("ppDup"); if (!e) { if (a) a.remove(); return; }
+    if (!a) { inp.closest(".campo").insertAdjacentHTML("afterend", `<div class="h-aviso" id="ppDup"></div>`); a = $("ppDup"); }
+    a.innerHTML = `<b>${esc(e[1].n)}</b> ya está registrado. <span class="pr-bt" style="margin-top:6px;display:flex"><button type="button" class="ed" id="ppDupB">${ic("box")}Agregar el producto a ${esc(e[1].n)}</button></span>`;
+    $("ppDupB").onclick = () => hojaProdProv(e[0]); });
+}; }
+
+/* ---- «Nueva marca» desde la hoja guiada: proveedor fijo y volver con la marca creada ---- */
+{ const _m = hojaMarca; hojaMarca = function (serie, o = {}, v = {}) {
+  if (o.provFijo && v.prov === undefined) v = { ...v, prov: o.provFijo };
+  if (o.provFijo && o.luego && !o._pp) { const fin = o.luego, antes = new Set(Object.keys(MARCAS));
+    o = { ...o, _pp: true, luego: () => { const nueva = Object.keys(MARCAS).find((k) => !antes.has(k)); fin(nueva || serie); } }; }
+  return _m.call(this, serie, o, v);
+}; }
 </script>
 </body>
 </html>
