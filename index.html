@@ -818,6 +818,14 @@ body.bloq #login{display:block}
 /* v27 · código de configuración */
 .lg-o{display:flex;align-items:center;gap:10px;margin:18px 0 4px;color:#86b5ad;font-size:12px}.lg-o::before,.lg-o::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.15)}
 .lg-btn2{width:100%;background:transparent!important;border:1.5px solid rgba(255,255,255,.35)!important}
+
+/* v28 · zoom de cámara */
+.zoom-c{display:flex;gap:4px}
+.visor-barra{flex-wrap:wrap;gap:6px}
+#btnCaptura{display:none;position:absolute;left:50%;bottom:78px;transform:translateX(-50%);height:52px;padding:0 22px;font-size:15px;background:#14a38b;color:#fff;border-color:transparent;box-shadow:0 6px 18px rgba(0,0,0,.35);z-index:3}#btnCaptura svg{stroke:#fff}
+.visor[data-e=vivo] #btnCaptura{display:inline-flex;align-items:center;gap:8px}
+@media(max-width:460px){#btnLinterna{font-size:0;gap:0;padding:0 12px}#btnLinterna svg,#btnCerrar svg{margin:0;width:20px!important;height:20px!important}#btnCerrar{font-size:0;gap:0;padding:0 12px}}.zoom-c .chip-btn{min-width:42px;padding:0 8px}.zoom-c .chip-btn.on{background:#fff;color:#0d3b40}
+#video{transition:transform .2s;transform-origin:center}
 </style>
 </head>
 <body>
@@ -3168,6 +3176,127 @@ botonConfigInicial();
 $("sbUsr").insertAdjacentHTML("afterend", `<button class="sb-i solo-admin" id="sbCfg">${ICS}<span class="tx">Configurar teléfono</span></button>`);
 $("sbCfg").onclick = () => { sbAbrir(false); if (esAdmin()) hojaConfigTel(); };
 { const _hu = hojaUsuarios; hojaUsuarios = function () { _hu(); const pie = $("hoja").querySelector(".h-pie"); if (pie && !pie.querySelector("#bCfgU")) { pie.insertAdjacentHTML("afterbegin", `<button class="btn" id="bCfgU">CONFIGURAR OTRO TELÉFONO</button>`); $("bCfgU").onclick = () => { cerrarHoja(); hojaConfigTel(); }; } }; }
+
+
+/* ================================================================ LECTOR v2: códigos pequeños (foto a resolución completa, zonas ampliadas, contraste) y cámara con zoom */
+async function leerZonas(cv, bins) {
+  const img = cv.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, cv.width, cv.height), out = [];
+  for (const b of bins) { try { for (const r of await ZXingWASM.readBarcodes(img, OPC(b))) if (r.isValid) out.push({ t: r.text, p: r.position }); } catch (e) {} }
+  return out;
+}
+/* recorta una zona, la amplía con suavizado de alta calidad y estira el contraste (gris) */
+function zona(src, x, y, w, h, objetivo, nitidez = 0) {
+  x = Math.max(0, Math.round(x)); y = Math.max(0, Math.round(y)); w = Math.round(Math.min(w, src.width - x)); h = Math.round(Math.min(h, src.height - y));
+  const s = Math.min(3, Math.max(1, objetivo / Math.max(w, h))), c = document.createElement("canvas"); c.width = Math.round(w * s); c.height = Math.round(h * s);
+  const g = c.getContext("2d", { willReadFrequently: true }); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; g.drawImage(src, x, y, w, h, 0, 0, c.width, c.height);
+  const im = g.getImageData(0, 0, c.width, c.height), d = im.data, hist = new Uint32Array(256), n = d.length / 4;
+  for (let i = 0; i < d.length; i += 4) { const v = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8; d[i] = v; hist[v]++; }
+  let a = 0, b = 255, acc = 0; for (; a < 255 && (acc += hist[a]) < n * 0.01; a++); acc = 0; for (; b > 0 && (acc += hist[b]) < n * 0.01; b--);
+  const k = b > a + 10 ? 255 / (b - a) : 1, W = c.width, H = c.height, gr = new Float32Array(n);
+  for (let i = 0, j = 0; j < n; i += 4, j++) gr[j] = Math.max(0, Math.min(255, (d[i] - a) * k));
+  if (nitidez) { /* máscara de enfoque: realza bordes de barras finas borrosas (desenfoque gaussiano aprox. con 3 cajas) */
+    const r = Math.max(1, Math.round(s)), bl = Float32Array.from(gr), tmp = new Float32Array(n);
+    for (let pass = 0; pass < 3; pass++) {
+      for (let y = 0; y < H; y++) { let acc = 0; const o = y * W; for (let x = -r; x <= r; x++) acc += bl[o + Math.min(W - 1, Math.max(0, x))]; for (let x = 0; x < W; x++) { tmp[o + x] = acc / (2 * r + 1); acc += bl[o + Math.min(W - 1, x + r + 1)] - bl[o + Math.max(0, x - r)]; } }
+      for (let x = 0; x < W; x++) { let acc = 0; for (let y = -r; y <= r; y++) acc += tmp[Math.min(H - 1, Math.max(0, y)) * W + x]; for (let y = 0; y < H; y++) { bl[y * W + x] = acc / (2 * r + 1); acc += tmp[Math.min(H - 1, y + r + 1) * W + x] - tmp[Math.max(0, y - r) * W + x]; } }
+    }
+    for (let j = 0; j < n; j++) gr[j] = gr[j] + nitidez * (gr[j] - bl[j]);
+  }
+  for (let i = 0, j = 0; j < n; i += 4, j++) { const v = gr[j] < 0 ? 0 : gr[j] > 255 ? 255 : gr[j]; d[i] = d[i + 1] = d[i + 2] = v; }
+  g.putImageData(im, 0, 0); return c;
+}
+const _leerFotoV1 = leerFoto;
+leerFoto = async function (archivo, avance) {
+  await prepararLector();
+  const bmp = await createImageBitmap(archivo, { imageOrientation: "from-image" });
+  const k = Math.min(1, 4096 / Math.max(bmp.width, bmp.height)), cv = document.createElement("canvas");
+  cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k); cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height);
+  const textos = [], vistos = [], suma = (rs) => { for (const r of rs) { textos.push(r.t); if (r.p) vistos.push(r.p); } return tieneTodo(textos); };
+  const B2 = ["LocalAverage", "GlobalHistogram"];
+  avance("Leyendo etiqueta…");
+  if (suma(await leerZonas(cv, ["LocalAverage", "FixedThreshold", "GlobalHistogram"]))) return textos;
+  /* 1) si ya se vio algún código, la etiqueta está cerca: se amplía esa zona */
+  if (vistos.length) {
+    avance("Ampliando la etiqueta…");
+    const xs = vistos.flatMap((p) => [p.topLeft.x, p.topRight.x, p.bottomLeft.x, p.bottomRight.x]), ys = vistos.flatMap((p) => [p.topLeft.y, p.topRight.y, p.bottomLeft.y, p.bottomRight.y]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), w = Math.max(x1 - x0, cv.width * 0.12), h = Math.max(y1 - y0, cv.height * 0.08);
+    for (const [f, nit] of [[2.2, 0], [2.2, 2.5], [3.4, 0], [3.4, 2.5]]) { const W = w * f, H = h * f * 1.6; if (suma(await leerZonas(zona(cv, (x0 + x1) / 2 - W / 2, (y0 + y1) / 2 - H / 2, W, H, 2600, nit), B2))) return textos; }
+  }
+  /* 2) barrido de la foto por zonas que se solapan, ampliadas */
+  for (const n of [3, 4]) {
+    const tw = cv.width / (n - (n - 1) * 0.35), th = cv.height / (n - (n - 1) * 0.35);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      avance(`Buscando códigos pequeños… ${j * n + i + 1}/${n * n}`);
+      const x = (cv.width - tw) * (n > 1 ? i / (n - 1) : 0), y = (cv.height - th) * (n > 1 ? j / (n - 1) : 0);
+      if (suma(await leerZonas(zona(cv, x, y, tw, th, 2400), B2))) return textos;
+    }
+  }
+  /* 3) último recurso: lector anterior (franjas + rescate de la barra larga con reflejo) */
+  const r = await _leerFotoV1(archivo, avance); textos.push(...r); if (r.rescatado) textos.rescatado = true;
+  return textos;
+};
+
+/* ---- cámara en vivo: más resolución, enfoque continuo, zoom y lectura de la zona central ampliada ---- */
+let zoomD = 1, zoomHW = null;
+$("btnCerrar").insertAdjacentHTML("beforebegin", `<div class="zoom-c" id="zoomC">${[1, 2, 3].map((z) => `<button class="chip-btn ${z === 1 ? "on" : ""}" data-z="${z}">${z}×</button>`).join("")}</div>`);
+async function fijarZoom(z) {
+  $("zoomC").querySelectorAll("[data-z]").forEach((b) => b.classList.toggle("on", +b.dataset.z === z));
+  const t = stream && stream.getVideoTracks()[0];
+  if (zoomHW) { try { await t.applyConstraints({ advanced: [{ zoom: Math.min(zoomHW.max, Math.max(zoomHW.min, zoomHW.min * z)) }] }); zoomD = 1; $("video").style.transform = ""; return; } catch (e) {} }
+  zoomD = z; $("video").style.transform = z > 1 ? `scale(${z})` : "";
+}
+$("zoomC").onclick = (e) => { const b = e.target.closest("[data-z]"); if (b) fijarZoom(+b.dataset.z); };
+$("btnVivo").onclick = async () => {
+  try {
+    await prepararLector();
+    try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 2560 }, height: { ideal: 1440 } }, audio: false }); }
+    catch (e) { if (e.name !== "OverconstrainedError") throw e; stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false }); }
+    const t = stream.getVideoTracks()[0], cap = (t.getCapabilities && t.getCapabilities()) || {};
+    try { if ((cap.focusMode || []).includes("continuous")) await t.applyConstraints({ advanced: [{ focusMode: "continuous" }] }); } catch (e) {}
+    zoomHW = cap.zoom && cap.zoom.max > cap.zoom.min ? cap.zoom : null; zoomD = 1; $("video").style.transform = "";
+    $("zoomC").querySelectorAll("[data-z]").forEach((b) => b.classList.toggle("on", b.dataset.z === "1"));
+    $("video").srcObject = stream; await $("video").play(); setVisor("vivo", ""); estado("Acerque la etiqueta al recuadro · use 2× o 3× si el código es pequeño");
+    bucle = setInterval(tick2, 240);
+  } catch (e) { camError(e); }
+};
+let paso2 = 0;
+async function tick2() {
+  const v = $("video"); if (ocupado || !v.videoWidth) return; ocupado = true;
+  try {
+    const vw = v.videoWidth, vh = v.videoHeight, cv = tick2.cv || (tick2.cv = document.createElement("canvas")); let rs;
+    const fase = paso2++ % 3;
+    if (fase < 2) {
+      /* zona central a resolución real, ampliada (y con enfoque digital cada dos vueltas) */
+      const f = 0.72 / zoomD, w = vw * f, h = vh * f; rs = await leerZonas(zona(v, (vw - w) / 2, (vh - h) / 2, w, h, fase ? 2200 : 1600, fase ? 2.5 : 0), [fase ? "LocalAverage" : "GlobalHistogram"]);
+    } else {
+      const k = Math.min(1, 1600 / vw) * 1; cv.width = Math.round(vw * k / zoomD); cv.height = Math.round(vh * k / zoomD);
+      cv.getContext("2d").drawImage(v, (vw - vw / zoomD) / 2, (vh - vh / zoomD) / 2, vw / zoomD, vh / zoomD, 0, 0, cv.width, cv.height);
+      rs = await leerZonas(cv, ["FixedThreshold"]);
+    }
+    const textos = rs.map((r) => r.t), ahora = Date.now();
+    if (textos.length) ventana.push(...textos.map((t) => [ahora, t]));
+    ventana = ventana.filter(([t]) => ahora - t < 1800);
+    const juntos = [...new Set(ventana.map(([, t]) => t))], r = combinar(juntos);
+    if (r.ok) {
+      if (!t0) t0 = ahora;
+      if (ahora - t0 > 400 && r.clave !== ultimaClave) { ultimaClave = r.clave; ultimaVez = ahora; cv.width = Math.round(vw * Math.min(1, 1600 / vw)); cv.height = Math.round(vh * Math.min(1, 1600 / vw)); cv.getContext("2d").drawImage(v, 0, 0, cv.width, cv.height); fotoPend = await miniatura(cv); registrar(juntos, "cámara"); ventana = []; t0 = 0; }
+    } else if (!textos.length && ahora - ultimaVez > 1500) { ultimaClave = ""; t0 = 0; }
+  } catch (e) {} finally { ocupado = false; }
+}
+
+/* CAPTURAR: foto a resolución completa del sensor y lectura profunda (como ESCANEAR) */
+$("visor").insertAdjacentHTML("beforeend", `<button class="chip-btn" id="btnCaptura"><svg class="i" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>CAPTURAR</button>`);
+$("btnCaptura").onclick = async () => {
+  const t = stream && stream.getVideoTracks()[0]; if (!t) return; let blob = null;
+  estado("Capturando en alta resolución…");
+  try { if ("ImageCapture" in window) blob = await new ImageCapture(t).takePhoto(); } catch (e) {}
+  if (!blob) { const v = $("video"), c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext("2d").drawImage(v, 0, 0); blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.95)); }
+  const f = new File([blob], "captura.jpg", { type: blob.type || "image/jpeg" });
+  leerArchivoFoto({ target: { files: [f], value: "" } });
+};
+/* si en 5 s no lee nada, sugiere acercar, usar zoom o capturar */
+{ const _t = tick2; tick2 = async function () { if (!tick2.ini) tick2.ini = Date.now(); await _t(); const ref = Math.max(tick2.ini, ultimaVez); if (Date.now() - ref > 5000 && !tick2.avisado) { estado("¿Código pequeño? Use 2×/3× o toque CAPTURAR para leer en alta resolución"); tick2.avisado = true; } }; }
+{ const _b = $("btnVivo").onclick; $("btnVivo").onclick = (e) => { tick2.ini = 0; tick2.avisado = false; return _b(e); }; }
 </script>
 </body>
 </html>
