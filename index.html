@@ -814,6 +814,10 @@ body.bloq #login{display:block}
 /* v26 · permiso de cámara */
 .cam-p{margin:8px 0 0;padding-left:20px;font-size:14px;line-height:1.5}.cam-p li{margin-bottom:6px}
 #btnVivo.bloq-cam small::after{content:" · bloqueada";color:#b5530f;font-weight:800}
+
+/* v27 · código de configuración */
+.lg-o{display:flex;align-items:center;gap:10px;margin:18px 0 4px;color:#86b5ad;font-size:12px}.lg-o::before,.lg-o::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.15)}
+.lg-btn2{width:100%;background:transparent!important;border:1.5px solid rgba(255,255,255,.35)!important}
 </style>
 </head>
 <body>
@@ -2515,7 +2519,7 @@ async function verificar(u, pin) { if (u.bloqHasta && Date.now() < u.bloqHasta) 
 const LG = document.createElement("div"); LG.id = "login"; document.body.appendChild(LG);
 const logoSrc = () => { const i = document.querySelector("img.logoapp"); return i ? i.src : ""; };
 const marcaLg = () => `<div class="lg-marca"><div class="logo"><img alt="" src="${logoSrc()}"></div><div><b>AGROSCAN</b><small>RECEPCIÓN Y TRAZABILIDAD DE CAJAS</small></div></div>`;
-const pieLg = `<div class="lg-pie">Acceso local de esta prueba. Al publicar en su dominio, el ingreso lo valida el servidor.</div>`;
+const pieLg = `<div class="lg-pie">Acceso local de este teléfono. Los datos quedan guardados solo en este equipo.</div>`;
 const flecha = `<svg class="i" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>`;
 const rolTx = (r) => (r === "admin" ? "ADMINISTRADOR" : "OPERADOR");
 function bloquear() { document.body.classList.add("bloq"); LG.classList.remove("modal"); }
@@ -3109,6 +3113,61 @@ function pintarResp() {
 { const _p = pintar; pintar = function () { _p(); pintarResp(); }; }
 pintarResp();
 { const s = sessionStorage.getItem("agroscan.restaurado"); if (s) { sessionStorage.removeItem("agroscan.restaurado"); const o = JSON.parse(s); setTimeout(() => mostrar("ok", "RESPALDO RESTAURADO", `<p>Modo: <b>${o.modo === "reemplazar" ? "reemplazar todo" : "combinar"}</b> · ${o.n} cajas en la app.${o.om ? `<br>${o.om} ${o.om === 1 ? "caja" : "cajas"} del respaldo ya estaba${o.om === 1 ? "" : "n"} en este teléfono (mismo código) y no se duplicaron.` : ""}${o.nu ? `<br>${o.nu} ${o.nu === 1 ? "usuario nuevo quedó desactivado" : "usuarios nuevos quedaron desactivados"}: asígneles PIN en Usuarios.` : ""}</p>`), 700); } }
+
+
+/* ================================================================ CÓDIGO DE CONFIGURACIÓN: deja listo otro teléfono con el catálogo y su usuario */
+const CFG_CLAVES = [LSC, LSR, LSK, LSL, LSP, LSPM, LSV, LSA], CFG_HORAS = 72;
+function armarConfig(opId) {
+  const claves = {}; for (const k of CFG_CLAVES) { const v = localStorage.getItem(k); if (v != null) claves[k] = v; }
+  /* solo viajan los administradores activos (para autorizar en ese teléfono) y el operador elegido */
+  const us = usuarios.filter((u) => u.activo && (u.rol === "admin" || u.id === opId)).map(({ fallos, bloqHasta, ...u }) => u);
+  const cuerpo = JSON.stringify({ claves, us });
+  return { app: "AGROSCAN", tipo: "config", formato: 1, creado: ahoraISO(), vence: new Date(Date.now() + CFG_HORAS * 36e5).toISOString(), por: U ? U.nombre : "", para: (usuarios.find((u) => u.id === opId) || {}).nombre || "",
+    resumen: { productos: Object.keys(catalogo).length, marcas: Object.keys(MARCAS).length, proveedores: Object.keys(PROVS).length }, huella: hex(sha256(new TextEncoder().encode(cuerpo))), claves, us };
+}
+async function enviarConfig(opId, modo) {
+  const r = armarConfig(opId), slug = normT(r.para).replace(/[^a-z0-9]+/g, "_") || "operador", d = new Date(), p = (n) => String(n).padStart(2, "0");
+  const nom = `agroscan_config_${slug}_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}.json`, blob = new Blob([JSON.stringify(r)], { type: "application/json" });
+  auditar("usuario", `Generó código de configuración para ${r.para} (vence en ${CFG_HORAS} h)`);
+  let ok = false;
+  if (modo === "compartir") { try { const f = new File([blob], nom, { type: "application/json" }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: "Configuración AGROSCAN", text: `Abra https://${location.host || "agroscan.avaldiviai.cl"}, toque «Tengo un código de configuración» y elija este archivo.` }); ok = true; } } catch (e) { if (e && e.name === "AbortError") ok = true; } }
+  if (!ok) descargar(blob, nom);
+  mostrar("ok", "CÓDIGO LISTO", `<p>Para <b>${esc(r.para)}</b> · vence en ${CFG_HORAS} horas.</p><ol class="cam-p"><li>En el teléfono nuevo abra <b>${esc(location.host || "agroscan.avaldiviai.cl")}</b>.</li><li>Toque <b>«Tengo un código de configuración»</b> y elija este archivo.</li><li>${esc(r.para)} entra con su PIN.</li></ol><p class="nota">Envíelo solo a esa persona: permite entrar como ${esc(r.para)} en un teléfono nuevo.</p>`);
+}
+function hojaConfigTel(sel = "") {
+  const ops = usuarios.filter((u) => u.activo && u.rol === "operador");
+  abrirHoja({ foco: false, color: "var(--ac)", icono: ICS, titulo: "Configurar otro teléfono", sub: "Catálogo, proveedores y usuario en un archivo",
+    cuerpo: ops.length ? `<div class="sec" style="margin-top:0">¿Para quién es el teléfono?</div><div class="vr-m">${ops.map((u, i) => `<label><input type="radio" name="cfU" value="${u.id}" ${(sel ? sel === u.id : i === 0) ? "checked" : ""}><span>${esc(u.nombre)}</span></label>`).join("")}</div>
+      <p class="nota">Lleva: ${Object.keys(catalogo).length} productos, ${Object.keys(MARCAS).length} marcas, ${Object.keys(PROVS).length} proveedores, vencimientos y logos; el usuario elegido y los administradores (para autorizar correcciones). No lleva cajas. Vence en ${CFG_HORAS} horas.</p>`
+      : `<p class="nota" style="margin-top:0">Primero cree un usuario <b>operador</b> en Usuarios.</p>`,
+    botones: ops.length ? [{ t: "COMPARTIR CÓDIGO", cls: "verde", fn: () => enviarConfig(($("hoja").querySelector('input[name="cfU"]:checked') || {}).value, "compartir") }, { t: "DESCARGAR ARCHIVO", fn: () => enviarConfig(($("hoja").querySelector('input[name="cfU"]:checked') || {}).value, "descargar") }, { t: "NUEVO OPERADOR", fn: () => hojaNuevoUsuario() }, { t: "CERRAR" }]
+      : [{ t: "NUEVO OPERADOR", cls: "verde", fn: () => hojaNuevoUsuario() }, { t: "CERRAR" }] });
+}
+/* aplicar en el teléfono nuevo */
+function leerConfig(alListo) { const inp = document.createElement("input"); inp.type = "file"; inp.accept = "*/*"; inp.onchange = async () => { const f = inp.files[0]; if (!f) return; let r = null; try { r = JSON.parse(await f.text()); } catch (e) {} alListo(r); }; inp.click(); }
+function validarConfig(r) {
+  if (!r || r.app !== "AGROSCAN" || r.tipo !== "config" || !r.claves || !Array.isArray(r.us)) return "Ese archivo no es un código de configuración de AGROSCAN.";
+  if (hex(sha256(new TextEncoder().encode(JSON.stringify({ claves: r.claves, us: r.us })))) !== r.huella) return "El archivo está dañado o fue modificado.";
+  if (new Date(r.vence) < new Date()) return `El código venció el ${fmtHora(r.vence)}. Pida uno nuevo al administrador.`;
+  return "";
+}
+function aplicarConfig(r) {
+  const nuevoTel = !usuarios.length;
+  for (const [k, v] of Object.entries(r.claves)) { if (nuevoTel || localStorage.getItem(k) == null) localStorage.setItem(k, v); else { try { const a = JSON.parse(localStorage.getItem(k)), b = JSON.parse(v); localStorage.setItem(k, a && b && typeof a === "object" && !Array.isArray(a) ? JSON.stringify(Object.assign({}, b, a)) : localStorage.getItem(k)); } catch (e) {} } }
+  const uL = JSON.parse(localStorage.getItem(LSU) || "[]"); for (const u of r.us) if (!uL.some((x) => x.id === u.id)) uL.push({ ...u, activo: true }); localStorage.setItem(LSU, JSON.stringify(uL));
+  const d = JSON.parse(localStorage.getItem(LS) || "{}"); d.auditoria = (d.auditoria || []).concat([{ t: ahoraISO(), tipo: "usuario", por: r.por, porId: null, detalle: `Teléfono configurado con el código de ${r.por} para ${r.para}` }]); localStorage.setItem(LS, JSON.stringify(d));
+  localStorage.removeItem(LSS); sessionStorage.setItem("agroscan.config", r.para); location.reload();
+}
+function botonConfigInicial() { const f = $("fIni"); if (!f || $("bCfgIni")) return;
+  f.insertAdjacentHTML("afterend", `<div class="lg-o"><span>o</span></div><button class="lg-btn lg-btn2" id="bCfgIni">TENGO UN CÓDIGO DE CONFIGURACIÓN</button><p class="lg-sub" style="margin-top:10px;font-size:12.5px">Si el administrador le envió un archivo, úselo aquí: este teléfono queda listo con su usuario y el catálogo.</p>`);
+  $("bCfgIni").onclick = () => leerConfig((r) => { const e = validarConfig(r); if (e) { $("lgMsg").textContent = e; window.scrollTo(0, 0); return; } aplicarConfig(r); }); }
+{ const _pi = pantallaInicial; pantallaInicial = function () { _pi(); botonConfigInicial(); }; }
+botonConfigInicial();
+{ const p = sessionStorage.getItem("agroscan.config"); if (p) { sessionStorage.removeItem("agroscan.config"); setTimeout(() => { const m = $("login").querySelector(".lg-sub"); if (m) m.innerHTML = `<b style="color:#6fd1bf">Teléfono configurado para ${esc(p)}.</b> Elija su usuario e ingrese su PIN.`; }, 50); } }
+/* acceso para el administrador */
+$("sbUsr").insertAdjacentHTML("afterend", `<button class="sb-i solo-admin" id="sbCfg">${ICS}<span class="tx">Configurar teléfono</span></button>`);
+$("sbCfg").onclick = () => { sbAbrir(false); if (esAdmin()) hojaConfigTel(); };
+{ const _hu = hojaUsuarios; hojaUsuarios = function () { _hu(); const pie = $("hoja").querySelector(".h-pie"); if (pie && !pie.querySelector("#bCfgU")) { pie.insertAdjacentHTML("afterbegin", `<button class="btn" id="bCfgU">CONFIGURAR OTRO TELÉFONO</button>`); $("bCfgU").onclick = () => { cerrarHoja(); hojaConfigTel(); }; } }; }
 </script>
 </body>
 </html>
