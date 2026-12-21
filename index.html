@@ -810,6 +810,10 @@ body.bloq #login{display:block}
 .rp-k{display:grid;grid-template-columns:1fr 1fr;gap:6px}.rp-k div{background:#fff;border:1px solid var(--linea);border-radius:12px;padding:8px}.rp-k small{display:block;font-size:9.5px;font-weight:800;letter-spacing:.6px;color:var(--sutil)}.rp-k b{font-size:19px}
 .rp-op{display:flex;gap:10px;padding:10px 12px;border:1px solid var(--linea);border-radius:12px;margin-bottom:8px;cursor:pointer}.rp-op input{width:20px;height:20px;accent-color:var(--ac);flex:none;margin-top:2px}
 .rp-op b{display:block;font-size:14px}.rp-op small{font-size:12px;color:var(--sutil);line-height:1.4}.rp-op:has(input:checked){border-color:var(--ac);background:var(--ac-50)}
+
+/* v26 · permiso de cámara */
+.cam-p{margin:8px 0 0;padding-left:20px;font-size:14px;line-height:1.5}.cam-p li{margin-bottom:6px}
+#btnVivo.bloq-cam small::after{content:" · bloqueada";color:#b5530f;font-weight:800}
 </style>
 </head>
 <body>
@@ -2270,13 +2274,27 @@ $("btnOkManual").onclick = leerManual; $("txtManual").onkeydown = (e) => { if (e
 let stream = null, bucle = null, ocupado = false, ultimaClave = "", ultimaVez = 0, ventana = [], t0 = 0, pistaLinterna = false;
 const seguro = window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia;
 if (!seguro) { $("btnVivo").disabled = true; $("btnVivo").innerHTML = `${$("btnVivo").innerHTML.replace("Cámara continua", "Requiere https")}`; }
+function camError(e) {
+  const n = (e && e.name) || "", app = matchMedia("(display-mode: standalone)").matches, host = location.host || "este sitio";
+  const pasos = app
+    ? `<ol class="cam-p"><li>Mantenga presionado el ícono de <b>AGROSCAN</b> en la pantalla de inicio → <b>Información de la app</b> (ⓘ).</li><li>Entre a <b>Permisos → Cámara</b> y elija <b>Permitir mientras se usa la app</b>.</li><li>Vuelva a la app y toque <b>REINTENTAR</b>.</li></ol>`
+    : `<ol class="cam-p"><li>Toque el ícono <b>⚙ / ⓘ</b> a la izquierda de la dirección <b>${esc(host)}</b> en la barra de Chrome.</li><li>Entre a <b>Permisos</b> (o <b>Configuración de sitios</b>) → <b>Cámara</b> → <b>Permitir</b>.</li><li>Si no aparece: Ajustes del teléfono → <b>Apps → Chrome → Permisos → Cámara → Permitir</b>.</li><li>Vuelva y toque <b>REINTENTAR</b>.</li></ol>`;
+  const titulo = n === "NotAllowedError" || n === "SecurityError" ? "LA CÁMARA ESTÁ BLOQUEADA" : n === "NotFoundError" || n === "OverconstrainedError" ? "NO SE ENCONTRÓ LA CÁMARA" : n === "NotReadableError" ? "LA CÁMARA ESTÁ OCUPADA" : "NO SE PUDO ABRIR LA CÁMARA";
+  const cuerpo = n === "NotReadableError" ? `<p>Otra app está usando la cámara. Ciérrela (o reinicie el teléfono) y toque <b>REINTENTAR</b>.</p>`
+    : n === "NotFoundError" || n === "OverconstrainedError" ? `<p>El teléfono no entregó una cámara trasera. Pruebe <b>REINTENTAR</b> o use <b>ESCANEAR</b>.</p>`
+    : `<p>El teléfono no le dio permiso de cámara a <b>${esc(host)}</b>. Así se activa:</p>${pasos}`;
+  abrirHoja({ foco: false, tipo: "dup", color: "#b5530f", icono: ic("alert"), titulo, sub: "Cámara en vivo", cuerpo: cuerpo + `<div class="h-aviso" style="margin-top:10px">Mientras tanto puede seguir trabajando con <b>ESCANEAR</b>: usa la cámara del teléfono para la foto de la etiqueta y no necesita este permiso.</div>`,
+    botones: [{ t: "REINTENTAR", cls: "verde", fn: () => $("btnVivo").click() }, { t: "USAR ESCANEAR (FOTO)", fn: () => $("archivo").click() }, { t: "CERRAR" }] });
+}
+/* aviso previo: si el permiso ya está bloqueado, se explica antes de intentar */
+if (navigator.permissions && navigator.permissions.query) navigator.permissions.query({ name: "camera" }).then((p) => { const f = () => $("btnVivo").classList.toggle("bloq-cam", p.state === "denied"); f(); p.onchange = f; }).catch(() => {});
 $("btnVivo").onclick = async () => {
   try {
     await prepararLector();
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
     $("video").srcObject = stream; await $("video").play(); setVisor("vivo", ""); estado("");
     bucle = setInterval(tick, 260);
-  } catch (e) { mostrar("aviso", "NO SE PUDO ABRIR LA CÁMARA", `<p>${esc(e.message || e)}. Permita la cámara para este sitio, o use FOTO DE LA ETIQUETA.</p>`); }
+  } catch (e) { camError(e); }
 };
 function cerrarVivo() { clearInterval(bucle); bucle = null; if (stream) stream.getTracks().forEach((t) => t.stop()); stream = null; if ($("visor").dataset.e === "vivo") setVisor("idle", ""); }
 $("btnCerrar").onclick = cerrarVivo;
