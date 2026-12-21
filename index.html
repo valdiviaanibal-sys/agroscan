@@ -801,6 +801,15 @@ body.bloq #login{display:block}
 .vsum button svg{position:absolute;right:9px;top:9px;width:16px;height:16px;stroke:var(--vc)}
 .vsum b{font-size:22px;line-height:1.1;color:var(--ink)}.vsum span{font-size:11px;font-weight:700;color:var(--sutil);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .vsum button.on{background:var(--vbg);border-color:var(--vc)}
+
+/* ================= v25 · respaldo ================= */
+.rp-h{display:flex;align-items:center;gap:12px}.rp-h div{flex:1;min-width:0}.rp-h b{display:block;font-size:16px}.rp-h small{font-size:12.5px;color:var(--sutil);line-height:1.4}
+.rp-ic{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:var(--ac-50);flex:none}.rp-ic svg{width:26px;height:26px;stroke:var(--ac)}
+.rp-ic.warn{background:#fff1e3}.rp-ic.warn svg{stroke:#b5530f}
+.rp-b{display:grid;grid-template-columns:1.4fr 1fr;gap:8px;margin-top:12px}.rp-b .btn{width:100%}
+.rp-k{display:grid;grid-template-columns:1fr 1fr;gap:6px}.rp-k div{background:#fff;border:1px solid var(--linea);border-radius:12px;padding:8px}.rp-k small{display:block;font-size:9.5px;font-weight:800;letter-spacing:.6px;color:var(--sutil)}.rp-k b{font-size:19px}
+.rp-op{display:flex;gap:10px;padding:10px 12px;border:1px solid var(--linea);border-radius:12px;margin-bottom:8px;cursor:pointer}.rp-op input{width:20px;height:20px;accent-color:var(--ac);flex:none;margin-top:2px}
+.rp-op b{display:block;font-size:14px}.rp-op small{font-size:12px;color:var(--sutil);line-height:1.4}.rp-op:has(input:checked){border-color:var(--ac);background:var(--ac-50)}
 </style>
 </head>
 <body>
@@ -2657,7 +2666,7 @@ function hojaPin(u, err = "") {
       await fijarPin(u, p); u.fallos = 0; u.bloqHasta = 0; gU(); auditar("usuario", `Cambió el PIN de ${u.nombre}`); hojaUsuarios(); } }, { t: "VOLVER", fn: hojaUsuarios }] });
 }
 function hojaRegistro() {
-  const L = datos.auditoria.slice().reverse().slice(0, 200), T = { correccion: "Corrección de peso", autorizacion: "Autorización", usuario: "Usuarios", sesion: "Sesión", proveedor: "Proveedores", vencimiento: "Vencimientos", verificacion: "Verificación" };
+  const L = datos.auditoria.slice().reverse().slice(0, 200), T = { correccion: "Corrección de peso", autorizacion: "Autorización", usuario: "Usuarios", sesion: "Sesión", proveedor: "Proveedores", vencimiento: "Vencimientos", verificacion: "Verificación", respaldo: "Respaldo" };
   abrirHoja({ foco: false, color: "var(--ac)", icono: ic("info"), titulo: "Registro de cambios", sub: `${datos.auditoria.length} eventos · no se puede editar`,
     cuerpo: L.length ? L.map((a) => `<div class="aud"><b>${T[a.tipo] || a.tipo}</b>${esc(a.detalle)}<br><small>${esc(a.por)} · ${fmtHora(a.t)}</small></div>`).join("") : `<p class="nota">Aún no hay eventos.</p>`, botones: [{ t: "CERRAR" }] });
 }
@@ -2986,6 +2995,102 @@ function pintarVerBan() { const n = datos.lecturas.filter((x) => verDe(x) === "r
 { const _p = pintar; pintar = function () { _p(); pintarVerBan(); }; }
 pintarVerBan();
 const verTxt = (x) => { const v = x.ver; return !v ? ["Sin verificar", ""] : v.e === "ok" ? [`Aprobada · ${v.por || ""} · ${fmtHora(v.t)}`, ""] : [`A revisar · ${v.por || ""} · ${fmtHora(v.t)}`, `${v.motivo || ""}${v.detalle ? " · " + v.detalle : ""}`]; };
+
+
+/* ================================================================ RESPALDO: copia completa de la app en un archivo, para guardar, compartir y restaurar */
+const LSRP = "agroscan.prueba.resp.v1", PREF = "agroscan.prueba.", EXCL = [LSS, LSRP];
+let RP = {}; try { RP = JSON.parse(localStorage.getItem(LSRP) || "{}"); } catch (e) {}
+const ICR = `<svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2"/><ellipse cx="12" cy="4" rx="0" ry="0"/></svg>`;
+const ICS = `<svg class="i" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>`;
+const blobAUrl = (b) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(null); r.readAsDataURL(b); });
+async function armarRespaldo(conFotos) {
+  const claves = {};
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!k.startsWith(PREF) || EXCL.includes(k) || k.startsWith(PREF + "vaviso")) continue; claves[k] = localStorage.getItem(k); }
+  /* los PIN nunca salen del teléfono: se respaldan nombres y roles, no las claves */
+  if (claves[LSU]) claves[LSU] = JSON.stringify(JSON.parse(claves[LSU]).map(({ sal, hash, iter, fallos, bloqHasta, ...u }) => u));
+  const fotos = {};
+  if (conFotos) for (const x of datos.lecturas) if (x.foto) { const b = await idbOp("readonly", (s) => s.get(x.id)); if (b) { const u = await blobAUrl(b); if (u) fotos[x.id] = u; } }
+  const cuerpo = JSON.stringify(claves);
+  return { app: "AGROSCAN", tipo: "respaldo", formato: 1, creado: ahoraISO(), por: U ? U.nombre : "", guia: datos.guia, resumen: { cajas: datos.lecturas.length, kg: datos.lecturas.reduce((a, x) => a + x.gramos, 0) / 1000, repetidas: datos.duplicados.length, usuarios: usuarios.length, proveedores: Object.keys(PROVS).length, fotos: Object.keys(fotos).length },
+    huella: hex(sha256(new TextEncoder().encode(cuerpo))), claves, fotos };
+}
+const nombreResp = () => { const d = new Date(), p = (n) => String(n).padStart(2, "0"); return `agroscan_respaldo_${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.json`; };
+async function crearRespaldo(modo, conFotos) {
+  mostrar("info", "PREPARANDO RESPALDO…", "<p>Reuniendo cajas, catálogo, proveedores y configuración.</p>");
+  const r = await armarRespaldo(conFotos), blob = new Blob([JSON.stringify(r)], { type: "application/json" }), nom = nombreResp();
+  RP = { t: r.creado, n: r.resumen.cajas, kb: Math.round(blob.size / 1024), por: r.por }; try { localStorage.setItem(LSRP, JSON.stringify(RP)); } catch (e) {}
+  auditar("respaldo", `Creó un respaldo (${r.resumen.cajas} cajas${conFotos ? `, ${r.resumen.fotos} fotos` : ""}, ${RP.kb} KB)`);
+  let compartido = false;
+  if (modo === "compartir") { try { const f = new File([blob], nom, { type: "application/json" }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: "Respaldo AGROSCAN", text: `Respaldo AGROSCAN · ${r.resumen.cajas} cajas · ${fFecha(r.creado.slice(0, 10))}` }); compartido = true; } } catch (e) { if (e && e.name === "AbortError") compartido = true; } }
+  if (!compartido) descargar(blob, nom);
+  cerrarHoja(); pintarResp();
+  mostrar("ok", "RESPALDO LISTO", `<p><b>${esc(nom)}</b><br>${r.resumen.cajas} cajas · ${kgf(r.resumen.kg * 1000, 1)} kg · ${RP.kb} KB${conFotos ? ` · ${r.resumen.fotos} fotos` : ""}</p><p class="nota">Guárdelo fuera del teléfono (correo, Drive o WhatsApp). Los PIN no se incluyen.</p>`);
+}
+function hojaRespaldo() {
+  const fotos = datos.lecturas.filter((x) => x.foto).length;
+  abrirHoja({ foco: false, color: "var(--ac)", icono: ICS, titulo: "Respaldo", sub: RP.t ? `Último: ${fmtHora(RP.t)} · ${RP.n} cajas` : "Aún no hay respaldos",
+    cuerpo: `<div class="rp-k"><div><small>CAJAS</small><b>${datos.lecturas.length}</b></div><div><small>PRODUCTOS</small><b>${Object.keys(catalogo).length}</b></div><div><small>PROVEEDORES</small><b>${Object.keys(PROVS).length}</b></div><div><small>USUARIOS</small><b>${usuarios.length}</b></div></div>
+      <p class="nota" style="margin-top:10px">Incluye cajas, repetidas, verificaciones, correcciones, registro de cambios, catálogo, marcas, logos, proveedores, vencimientos y usuarios (sin sus PIN).</p>
+      ${fotos ? `<label class="v-sw"><input type="checkbox" id="rpF"><span>Incluir las ${fotos} fotos de etiquetas (archivo más pesado)</span></label>` : ""}`,
+    botones: [{ t: "COMPARTIR RESPALDO", cls: "verde", fn: () => crearRespaldo("compartir", $("rpF") && $("rpF").checked) }, { t: "DESCARGAR ARCHIVO", fn: () => crearRespaldo("descargar", $("rpF") && $("rpF").checked) },
+      { t: "RESTAURAR DESDE ARCHIVO", fn: () => pedirAdmin("Restaurar respaldo", elegirRespaldo) }, { t: "CERRAR" }] });
+  const f = $("rpF"); if (f) { const b = $("hoja").querySelectorAll("button[data-i]"); f.onchange = () => {}; }
+}
+/* --- restaurar --- */
+function elegirRespaldo() { const inp = document.createElement("input"); inp.type = "file"; inp.accept = "*/*"; inp.onchange = async () => { const f = inp.files[0]; if (!f) return; let r = null; try { r = JSON.parse(await f.text()); } catch (e) {}
+  if (!r || r.app !== "AGROSCAN" || r.tipo !== "respaldo" || !r.claves) return mostrar("aviso", "ARCHIVO NO VÁLIDO", "<p>Ese archivo no es un respaldo de AGROSCAN.</p>");
+  const ok = hex(sha256(new TextEncoder().encode(JSON.stringify(r.claves)))) === r.huella; hojaRestaurar(r, f.name, ok); }; inp.click(); }
+function hojaRestaurar(r, nom, integro) {
+  const s = r.resumen || {};
+  abrirHoja({ tipo: integro ? "ok" : "dup", color: integro ? "var(--ac)" : "var(--rojo)", icono: ICS, titulo: "Restaurar respaldo", sub: esc(nom),
+    cuerpo: `${integro ? "" : `<div class="h-aviso rj">La huella del archivo no coincide: puede estar dañado o modificado. Solo restaure si confía en el origen.</div>`}
+      <dl class="h-grid" style="margin:0"><dt>Creado</dt><dd>${fmtHora(r.creado)}</dd><dt>Por</dt><dd>${esc(r.por || "—")}</dd><dt>Guía</dt><dd>${esc(r.guia || "—")}</dd><dt>Cajas</dt><dd>${s.cajas ?? "—"} · ${s.kg != null ? kgf(s.kg * 1000, 1) + " kg" : ""}</dd><dt>Fotos</dt><dd>${s.fotos || 0}</dd></dl>
+      <div class="sec">¿Cómo restaurar?</div>
+      <label class="rp-op"><input type="radio" name="rpM" value="combinar" checked><span><b>Combinar</b><small>Agrega las cajas y datos del respaldo que no están en este teléfono. No borra nada.</small></span></label>
+      <label class="rp-op"><input type="radio" name="rpM" value="reemplazar"><span><b>Reemplazar todo</b><small>Deja la app igual al respaldo. Antes se descarga una copia de lo que hay ahora.</small></span></label>
+      <p class="nota">Los usuarios de este teléfono y sus PIN se mantienen. Los usuarios nuevos del respaldo quedan desactivados hasta que el administrador les asigne un PIN.</p>`,
+    botones: [{ t: "RESTAURAR", cls: integro ? "verde" : "rojo", fn: () => restaurar(r, ($("hoja").querySelector('input[name="rpM"]:checked') || {}).value || "combinar") }, { t: "CANCELAR" }] });
+}
+const unirPor = (a, b, key) => { const m = new Map(a.map((x) => [key(x), x])); for (const x of b) if (!m.has(key(x))) m.set(key(x), x); return [...m.values()]; };
+async function restaurar(r, modo) {
+  const C = r.claves, local = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || d); } catch (e) { return JSON.parse(d); } }, rem = (k, d) => { try { return JSON.parse(C[k] || d); } catch (e) { return JSON.parse(d); } };
+  if (modo === "reemplazar") { const previo = await armarRespaldo(true); descargar(new Blob([JSON.stringify(previo)], { type: "application/json" }), nombreResp().replace("respaldo", "antes_de_restaurar")); }
+  /* usuarios: se conservan los locales (con su PIN); los nuevos llegan desactivados y sin PIN */
+  const uL = local(LSU, "[]"), uR = rem(LSU, "[]"), nuevos = uR.filter((u) => !uL.some((x) => x.id === u.id || normT(x.nombre) === normT(u.nombre))).map((u) => ({ ...u, activo: false, sinPin: true }));
+  const out = {}; let omitidas = 0;
+  if (modo === "reemplazar") { for (const k of Object.keys(C)) if (k !== LSU) out[k] = C[k]; }
+  else {
+    for (const k of Object.keys(C)) { if (k === LSU) continue;
+      if (k === LS) { const a = local(LS, "{}"), b = rem(LS, "{}"); const ya = new Set((a.lecturas || []).map((x) => x.id)), claves0 = new Set((a.lecturas || []).map((x) => x.clave)); const add = (b.lecturas || []).filter((x) => !ya.has(x.id) && (x.obs || !claves0.has(x.clave))); omitidas = (b.lecturas || []).filter((x) => !ya.has(x.id)).length - add.length; a.lecturas = (a.lecturas || []).concat(add); a.lecturas.sort((x, y) => x.t.localeCompare(y.t)); a.duplicados = unirPor(a.duplicados || [], b.duplicados || [], (x) => x.t + x.clave); a.auditoria = unirPor(a.auditoria || [], b.auditoria || [], (x) => x.t + x.detalle); a.guia = a.guia || b.guia; out[k] = JSON.stringify(a); }
+      else { const a = local(k, "null"), b = rem(k, "null"); out[k] = a && b && typeof a === "object" && !Array.isArray(a) ? JSON.stringify(Object.assign({}, b, a)) : localStorage.getItem(k) ?? C[k]; } }
+  }
+  out[LSU] = JSON.stringify(uL.concat(nuevos));
+  try { if (modo === "reemplazar") for (const k of Object.keys(localStorage)) if (k.startsWith(PREF) && !EXCL.includes(k) && k !== LSU) localStorage.removeItem(k); for (const [k, v] of Object.entries(out)) localStorage.setItem(k, v); }
+  catch (e) { return mostrar("aviso", "NO SE PUDO RESTAURAR", "<p>El teléfono no tiene espacio suficiente. Pruebe sin fotos o libere espacio.</p>"); }
+  let nf = 0; for (const [id, u] of Object.entries(r.fotos || {})) { try { const b = await (await fetch(u)).blob(); if (await fotoPut(id, b)) nf++; } catch (e) {} }
+  const d2 = JSON.parse(localStorage.getItem(LS) || "{}"); d2.auditoria = (d2.auditoria || []).concat([{ t: ahoraISO(), tipo: "respaldo", por: U ? U.nombre : "—", porId: U ? U.id : null, detalle: `Restauró respaldo del ${fmtHora(r.creado)} (${modo}, ${nf} fotos, ${omitidas} cajas ya existentes, ${nuevos.length} usuarios nuevos)` }]); localStorage.setItem(LS, JSON.stringify(d2));
+  sessionStorage.setItem("agroscan.restaurado", JSON.stringify({ modo, n: (d2.lecturas || []).length, nu: nuevos.length, om: omitidas })); location.reload();
+}
+/* usuarios restaurados sin PIN: al activarlos se pide primero el PIN */
+{ const _h = hojaUsuarios; hojaUsuarios = function () { _h(); $("hoja").querySelectorAll("[data-act]").forEach((b) => { const u = usuarios.find((x) => x.id === b.dataset.act); if (u && u.sinPin) { b.textContent = "Asignar PIN"; b.onclick = () => hojaPin(u); } }); }; }
+{ const _f = fijarPin; fijarPin = async function (u, pin) { await _f(u, pin); if (u.sinPin) { delete u.sinPin; u.activo = true; } }; }
+
+/* --- accesos e indicadores --- */
+const exp1 = $("v-exportar").querySelector(".card");
+exp1.insertAdjacentHTML("afterend", `<div class="card rp-card" id="rpCard"></div>`);
+$("sbExp").insertAdjacentHTML("afterend", `<button class="sb-i" id="sbResp">${ICS}<span class="tx">Respaldo</span></button>`);
+$("sbResp").onclick = () => { sbAbrir(false); hojaRespaldo(); };
+function pintarResp() {
+  const L = datos.lecturas.length, dias = RP.t ? (Date.now() - new Date(RP.t)) / 864e5 : null, nuevas = L - (RP.n || 0), atrasado = L && (!RP.t || (nuevas > 0 && dias > 1));
+  $("rpCard").innerHTML = `<div class="rp-h"><span class="rp-ic ${atrasado ? "warn" : ""}">${ICS}</span><div><b>Respaldo de la app</b><small>${RP.t ? `Último: ${hace(RP.t)} · ${RP.n} cajas · ${RP.kb} KB` : "Nunca se ha respaldado este teléfono"}${RP.t && nuevas > 0 ? ` · <b style="color:#b5530f">${nuevas} cajas nuevas sin respaldar</b>` : ""}</small></div></div>
+    <div class="rp-b"><button class="btn verde" id="rpYa">${ICS}RESPALDAR AHORA</button><button class="btn" id="rpRes">RESTAURAR</button></div>
+    <p class="pie" style="text-align:left;margin:10px 0 0">Los datos viven solo en este teléfono: si se pierde, se borra el navegador o se cambia de equipo, el respaldo es la única copia.</p>`;
+  $("rpYa").onclick = hojaRespaldo; $("rpRes").onclick = () => pedirAdmin("Restaurar respaldo", elegirRespaldo);
+  const b = $("sbResp"); b.querySelector(".n") && b.querySelector(".n").remove(); if (atrasado) b.insertAdjacentHTML("beforeend", `<span class="n" style="background:#b5530f">!</span>`);
+}
+{ const _p = pintar; pintar = function () { _p(); pintarResp(); }; }
+pintarResp();
+{ const s = sessionStorage.getItem("agroscan.restaurado"); if (s) { sessionStorage.removeItem("agroscan.restaurado"); const o = JSON.parse(s); setTimeout(() => mostrar("ok", "RESPALDO RESTAURADO", `<p>Modo: <b>${o.modo === "reemplazar" ? "reemplazar todo" : "combinar"}</b> · ${o.n} cajas en la app.${o.om ? `<br>${o.om} ${o.om === 1 ? "caja" : "cajas"} del respaldo ya estaba${o.om === 1 ? "" : "n"} en este teléfono (mismo código) y no se duplicaron.` : ""}${o.nu ? `<br>${o.nu} ${o.nu === 1 ? "usuario nuevo quedó desactivado" : "usuarios nuevos quedaron desactivados"}: asígneles PIN en Usuarios.` : ""}</p>`), 700); } }
 </script>
 </body>
 </html>
