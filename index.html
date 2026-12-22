@@ -55,7 +55,7 @@ main{padding:var(--g) var(--g) calc(var(--nav) + 26px + env(safe-area-inset-bott
 .card{background:var(--card);border:1px solid var(--linea);border-radius:var(--r);padding:var(--g);margin-bottom:var(--g);box-shadow:0 1px 2px rgba(11,31,58,.04)}
 .card>h2,.t{margin:0 0 10px;font-size:12px;font-weight:800;letter-spacing:.9px;color:var(--sutil);text-transform:uppercase}
 .campo{display:flex;gap:10px;align-items:center}
-input[type=text],input[type=email],.hoja input[type=password],.hoja input[inputmode=numeric]{width:100%;height:48px;padding:0 14px;border:1.5px solid var(--linea);border-radius:12px;font:inherit;font-size:16px;background:#fff;color:var(--ink)}
+input[type=text],input[type=email],.hoja input[type=password]{width:100%;height:48px;padding:0 14px;border:1.5px solid var(--linea);border-radius:12px;font:inherit;font-size:16px;background:#fff;color:var(--ink)}
 input[type=text]:focus,input[type=email]:focus{border-color:var(--b2);outline:none;box-shadow:0 0 0 4px rgba(76,110,245,.15)}
 
 /* ---- visor enmarcado ---- */
@@ -314,7 +314,7 @@ body{overflow-x:hidden}
 .pill span{overflow:hidden;text-overflow:ellipsis}
 .tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
 .tab{min-width:0;font-size:clamp(9px,2.9vw,11px);letter-spacing:.2px}
-.btn{min-width:0;overflow-wrap:anywhere}
+.btn{min-width:0;overflow-wrap:normal;word-break:normal;hyphens:manual}
 .btn.prim{font-size:clamp(14px,4.6vw,17px)}
 
 /* ---- filtros, agrupación y totales por marca ---- */
@@ -1049,6 +1049,56 @@ body.sp-on .tabs,body.sp-on .totales{visibility:hidden}
 .fc-vac .btn{min-height:48px}
 @media (max-width:480px){.prod .nums{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 @media (max-width:400px){.cmp .em{width:42px!important;height:30px!important}.cmp{gap:8px!important;padding-left:10px!important;padding-right:10px!important}.cmp .cm b{word-break:normal;overflow-wrap:anywhere;font-size:14px}}
+
+/* v42 · pantallas angostas / letra grande (zoom de accesibilidad de Android): revisión de todas las páginas */
+.v-row .v-in{width:84px!important;min-width:0;flex:none}
+.lg-quien{flex-wrap:wrap}.lg-quien>span:nth-child(2){flex:1 1 140px;min-width:0}
+.fc-top{flex-wrap:wrap}.fc-top>div{min-width:0}
+.ln-h{flex-wrap:wrap}.ln-h>.pr-bt{margin-left:0!important}
+.prov2 .pv-tot{grid-template-columns:repeat(auto-fit,minmax(88px,1fr))!important}
+@media (max-width:360px){
+  .caja{grid-template-columns:6px minmax(0,1fr) auto;gap:8px}
+  .caja .peso{padding:8px 10px!important;min-width:0}.caja .peso b{font-size:22px!important}
+  .h-grid{grid-template-columns:1fr!important;gap:2px!important}.h-grid dt{margin-top:8px}.h-grid dd{text-align:left!important}
+  .v-row{flex-wrap:wrap}.v-row b{flex:1 1 120px}
+  .hoja .h-pie{gap:8px}
+}
+@media (max-width:300px){
+  .caja{grid-template-columns:6px minmax(0,1fr)}
+  .caja .peso{grid-column:2;display:flex!important;align-items:baseline;gap:6px;justify-content:flex-start;padding:0 0 10px!important;background:none!important;border:0!important}
+  .caja .peso b{font-size:22px!important}
+  .fc-g2,.fc-add,.fc-acc,.pr-acc2,.rp-k{grid-template-columns:1fr!important}
+}
+/* v42 · filas de título + botón: el texto nunca baja de 130 px; el botón pasa a la línea siguiente */
+.pv-cab,.prod .cab,.mk-cab,.ln-h,.pr-top,.pr-gh,.fc-rh,.lm-ban,.cl-ban,.v-row{flex-wrap:wrap}
+.pv-cab>div,.prod .cab>div,.mk-cab>div,.ln-h>div,.pr-top>div,.pr-gh>div,.fc-rh>div{flex:1 1 130px!important;min-width:0}
+.prod .cab>.ed,.pv-cab>.pv-ed,.ln-h>.pr-bt,.ln-h>span.pr-bt{flex:none}
+/* v42 · casos de 240 px (zoom máximo) */
+.hr-top,.us-row,.fc-l,.pv-m2>div,.lg-u{flex-wrap:wrap}
+.hr-top>div{min-width:0;flex:1 1 130px}
+.us-row div{flex:1 1 120px!important}.fc-lb{flex:1 1 120px!important}
+.pv-m2 .nm{flex:1 1 80px;min-width:0}
+.lg-u{box-sizing:border-box;max-width:100%;min-width:0}.lg-u>span:nth-child(2){flex:1 1 120px;min-width:0}
+.cmp .cm{min-width:80px;flex:1 1 80px}
+.h-cu [class*="cod"] span,.h-cu .cq span{overflow-wrap:anywhere}
+.cmp{flex-wrap:wrap}.cmp>strong,.cmp>.kg{margin-left:auto;white-space:nowrap}
+.cod .t{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.cod .t>span{flex:1 1 120px;min-width:0}
+/* v42 · sin cortes de palabra en botones: en pantallas angostas los grupos de botones pasan a una columna y la letra se ajusta */
+.btn,.ed,.fl,.tab{word-break:normal!important;overflow-wrap:normal!important}
+@media (max-width:340px){
+  .acc,.rp-acc,.fc-acc,.fc-add,.pr-acc2,.rp-bts{grid-template-columns:1fr!important}
+  .btn{font-size:13px;letter-spacing:.1px;padding:0 10px}
+  .cta-tx b{font-size:17px;letter-spacing:.6px}
+  .hr-kpi{grid-template-columns:1fr 1fr}.hr-kpi div:last-child{grid-column:1/-1}
+}
+.pv-sec-h{flex-wrap:wrap;gap:10px}.pv-sec-h>div{flex:1 1 150px;min-width:0}.pv-sec-h b{word-break:normal;overflow-wrap:normal}
+.hoja input[type=search]{width:100%;height:48px;padding:0 14px;border:1.5px solid var(--linea);border-radius:12px;font:inherit;font-size:16px;background:#fff;color:var(--ink);box-sizing:border-box;margin-top:8px}
+.pv-logo button,.pv-lg button,.hoja .pv-lgb button,.hoja label.campo~div button:not(.btn):not(.ed):not(.pv-ed):not(.lm-l):not(.fc-o):not(.pp-ch):not(.pp-m):not(.rp-d):not(.pw-ojo):not(.lg-lnk){min-height:44px;padding:0 14px;border-radius:12px;border:1.5px solid var(--linea);background:#fff;font:700 14px inherit;color:var(--ink);cursor:pointer}
+/* v42 · estilo base para todos los botones secundarios .ed (antes solo dentro de .pr-bt: fuera se veían grises) */
+:where(button.ed){min-height:42px;padding:0 12px;border-radius:10px;border:1px solid var(--linea);background:#fff;font:inherit;font-size:12.5px;font-weight:800;display:inline-flex;align-items:center;gap:6px;color:var(--ink);cursor:pointer}
+:where(button.ed) .i{width:15px;height:15px}
+@media (max-width:340px){.rp-b{grid-template-columns:1fr!important;display:grid}}
+.ult-bot{flex-wrap:wrap}.ult-meta{flex:1 1 150px;min-width:0}.ult-meta>div{white-space:normal!important}
 </style>
 </head>
 <body>
@@ -3545,8 +3595,9 @@ $("btnCaptura").onclick = async () => {
 
 
 /* ================================================================ VERSIÓN, NOVEDADES Y DERECHOS */
-const APP = { v: "41", fecha: "2026-12-21", titular: "Aníbal Valdivia", sitio: "avaldiviai.cl" };
+const APP = { v: "42", fecha: "2026-12-21", titular: "Aníbal Valdivia", sitio: "avaldiviai.cl" };
 const NOVEDADES = [
+  ["42", "2026-12-21", ["Revisión completa de las 44 pantallas y hojas en teléfonos con letra grande (240 a 390 px): ningún texto vertical, cortado ni fuera de pantalla.", "Corregido: en «Alertas de vencimiento» el nombre de la marca salía en vertical.", "Botones sin palabras partidas; en pantallas angostas los grupos de botones pasan a una columna.", "Todos los botones secundarios con el mismo estilo (antes algunos se veían grises)."]],
   ["41", "2026-12-21", ["Resumen: cada sección se puede minimizar a una fila con su título y su total, y se recuerda. Botones «Contraer todo» y «Expandir todo».", "Cuadre con factura más claro en teléfonos con letra grande: la diferencia destacada arriba y sin números cortados.", "Factura sin líneas: ya no muestra todas las cajas como «fuera de la factura»."]],
   ["40", "2026-12-21", ["Cuadre con factura: cargue las líneas de la factura (producto, línea o marca y kilos) y, escaneando en cualquier orden, vea cuánto falta o sobra por línea y en total.", "Pegar líneas copiadas del correo o Excel: la app propone a qué producto corresponde cada una.", "Al guardar cada caja muestra el avance de su línea y avisa si el producto no está en la factura.", "Nueva hoja «CUADRE FACTURA» en el Excel."]],
   ["39", "2026-12-21", ["«¿No reconoce su PIN? Ver diagnóstico» en el ingreso: muestra navegador, usuarios de este teléfono, bloqueos y nombres repetidos, sin revelar los PIN.", "La lista de usuarios muestra el último ingreso y avisa si hay dos con el mismo nombre."]],
