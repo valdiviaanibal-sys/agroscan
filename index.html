@@ -945,6 +945,7 @@ body.sp-on .tabs,body.sp-on .totales{visibility:hidden}
 .cl-ban{background:linear-gradient(135deg,#eef4ff,#fff)!important;border-color:#a9c3f5!important}
 .cl-ban b{color:#1d3f8a!important}.cl-ban small{color:#44587a!important}
 .ed.cl-dest{background:var(--azul)!important;color:#fff!important;border-color:var(--azul)!important}
+.cl-chip{background:var(--azul)!important;color:#fff!important;border:0;font:inherit;font-weight:800;cursor:pointer;min-height:32px;display:inline-flex;align-items:center;gap:4px}.cl-chip .i{width:14px;height:14px}
 </style>
 </head>
 <body>
@@ -2862,7 +2863,7 @@ const EST = {
   ok: { n: "Vigente", c: "#23805a", bg: "#e3f3eb", tx: "#1b6447", o: 3 },
   sin: { n: "Sin vida útil", c: "#8393a9", bg: "#eef1f5", tx: "#52627a", o: 4 },
 };
-function vidaUtil(x) { const k = x.clave.slice(0, 11), s = prodDe(x.clave).serie; return VC.porProducto[k] ?? VC.porMarca[s] ?? null; }
+function vidaUtil(x) { const pp = prodDe(x.clave), k = pp.key, s = pp.serie; return VC.porProducto[k] ?? VC.porMarca[s] ?? null; }
 function vencInfo(x) {
   let ms = null, fuente = "";
   if (x.vencManual) { ms = utc(x.vencManual); fuente = "impresa"; }
@@ -3429,8 +3430,9 @@ $("btnCaptura").onclick = async () => {
 
 
 /* ================================================================ VERSIÓN, NOVEDADES Y DERECHOS */
-const APP = { v: "35", fecha: "2026-12-21", titular: "Aníbal Valdivia", sitio: "avaldiviai.cl" };
+const APP = { v: "36", fecha: "2026-12-21", titular: "Aníbal Valdivia", sitio: "avaldiviai.cl" };
 const NOVEDADES = [
+  ["36", "2026-12-21", ["Corrección: las cajas sin código de 41 dígitos (otros proveedores) seguían como «Producto sin clasificar» aunque se clasificaran. Ahora cada producto se reconoce por su GTIN o código y se puede clasificar; si la caja no trae código de producto, se clasifica esa caja."]],
   ["35", "2026-12-21", ["Clasificar «Otro producto»: entre al producto (desde Productos, Resumen o la ficha de la caja) y elija su nombre, marca y línea.", "Botón CLASIFICAR para recorrer todos los pendientes uno tras otro.", "Una marca puede tener productos con códigos de series distintas."]],
   ["34", "2026-12-21", ["Asignar línea (categoría) a varios productos a la vez: aviso «N productos sin línea» en Productos y botón «Asignar a varios» en cada marca.", "Al elegir la línea, la app marca sola los productos cuyo nombre la menciona."]],
   ["33", "2026-12-21", ["Recuperar acceso del administrador: código de recuperación y «¿Olvidó el PIN del administrador?» en el ingreso.", "Si el administrador no tenía código: «Restablecer administrador» con respaldo automático; las cajas y productos se conservan.", "Versión y botón «Actualizar ahora» en la pantalla de ingreso; la app ya no se queda con una versión vieja guardada."]],
@@ -3548,7 +3550,7 @@ tick2 = async function () {
 const LSLN = "agroscan.prueba.lineas.v1";
 let LN = { lineas: {}, asig: {} }; try { LN = Object.assign(LN, JSON.parse(localStorage.getItem(LSLN) || "{}")); } catch (e) {}
 function gLN() { try { localStorage.setItem(LSLN, JSON.stringify(LN)); } catch (e) {} }
-const lineaDe = (key) => { const id = LN.asig[String(key).slice(0, 11)], l = id && LN.lineas[id]; return l ? { id, ...l } : null; };
+const lineaDe = (key) => { const id = LN.asig[claveProd(key)], l = id && LN.lineas[id]; return l ? { id, ...l } : null; };
 const lineasDeSerie = (s) => Object.entries(LN.lineas).filter(([, l]) => l.serie === s).map(([id, l]) => ({ id, ...l })).sort((a, b) => a.n.localeCompare(b.n, "es"));
 function lineaPorNombre(serie, n) { const e = Object.entries(LN.lineas).find(([, l]) => l.serie === serie && normT(l.n) === normT(n)); if (e) return e[0];
   const id = "l" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); LN.lineas[id] = { n: n.trim(), serie, c: COLORES[(lineasDeSerie(serie).length + 2) % COLORES.length] }; return id; }
@@ -3823,30 +3825,50 @@ function mostrarAvisoHoja(t, ok) { const cu = document.querySelector("#hoja .h-c
 const LSMA = "agroscan.prueba.mapa.v1";
 let MAPA = {}; try { MAPA = JSON.parse(localStorage.getItem(LSMA) || "{}"); } catch (e) {}
 function gMapa() { try { localStorage.setItem(LSMA, JSON.stringify(MAPA)); } catch (e) {} }
-{ const _pd = prodDe; prodDe = function (clave) { const r = _pd(clave); const s = r.key && MAPA[r.key]; if (s && MARCAS[s]) { r.serie = s; r.marca = MARCAS[s]; } return r; }; }
+/* Cajas que NO traen el código de 41 dígitos (otros proveedores: GS1 con GTIN, código intermedio Sopraval u otro).
+   Antes todas caían en un solo «Producto sin clasificar» (clave OTRO) y no se podían clasificar.
+   Ahora cada una tiene su identidad de producto:
+     PG + GTIN (14)  → mismo producto para todas las cajas con ese GTIN
+     PB + cabecera   → código intermedio Sopraval
+     PX + huella     → solo esa caja (código sin identificador de producto) */
+function esSint(k) { return /^P[GBX][0-9a-f]+$/.test(String(k)); }
+function huella8(t) { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16).padStart(8, "0"); }
+function keyNo41(c) {
+  const q = interpretar(c);
+  if (q.tipo === "GS1" && q.gs1) { const gt = (q.gs1["01"] || q.gs1["02"] || {}); const v = typeof gt === "object" ? gt.v || gt.valor || gt.raw : gt; if (v && /^\d{14}$/.test(String(v))) return "PG" + v; }
+  const m = /^B(\d{6})/.exec(q.clave || ""); if (q.tipo === "CONTROL" && m) return "PB" + m[1];
+  return "PX" + huella8(String(c));
+}
+function claveProd(k) { k = String(k); if (/^\d{41}$/.test(k) || /^\d{11}$/.test(k)) return k.slice(0, 11); const s = k.replace(/0{30}$/, ""); if (esSint(s)) return s; return keyNo41(k); }
+const etiqSint = (k) => k.startsWith("PG") ? "GTIN " + k.slice(2) : k.startsWith("PB") ? "Código " + k.slice(2) : "Sin código de producto";
+{ const _pd = prodDe; prodDe = function (clave) {
+  const c = String(clave), s0 = c.replace(/0{30}$/, "");
+  if (!/^\d{41}$/.test(c)) { const key = esSint(s0) ? s0 : keyNo41(c), s = MAPA[key], m = s && MARCAS[s];
+    return { key, marca: m || OTRA, serie: m ? s : "", cod: etiqSint(key), nombre: catalogo[key] || "Producto sin clasificar", nombrado: !!catalogo[key], sap: "", desc: "", sint: true }; }
+  const r = _pd(c); const s = r.key && MAPA[r.key]; if (s && MARCAS[s]) { r.serie = s; r.marca = MARCAS[s]; } return r; }; }
 
-const sinClasif = () => listaProductos().filter((e) => /^\d{11}$/.test(e.key) && !MARCAS[e.p.serie]);
+const sinClasif = () => listaProductos().filter((e) => (/^\d{11}$/.test(e.key) || esSint(e.key)) && !MARCAS[e.p.serie]);
 
 function hojaClasificar(key, v = {}) {
-  const p = prodDe(key + "0".repeat(30)), natural = key.slice(0, 2), cola = v.cola || [];
+  const p = prodDe(key + "0".repeat(30)), natural = esSint(key) ? "" : key.slice(0, 2), cola = v.cola || [];
   const marcas = Object.entries(MARCAS).sort((a, b) => (provNom(a[0] + "0".repeat(39)) || "~").localeCompare(provNom(b[0] + "0".repeat(39)) || "~", "es") || a[1].n.localeCompare(b[1].n, "es"));
   const s = v.serie ?? (MARCAS[p.serie] ? p.serie : "");
   const ls = s ? lineasDeSerie(s) : [], lin = v.linea ?? (lineaDe(key) || {}).id ?? "";
-  const nCajas = datos.lecturas.filter((x) => x.clave.slice(0, 11) === key).length;
+  const nCajas = datos.lecturas.filter((x) => prodDe(x.clave).key === key).length;
   abrirHoja({ foco: false, color: s ? MARCAS[s].c : OTRA.c, icono: s ? emb(MARCAS[s]) : ic("box"), titulo: "¿A qué corresponde este producto?",
     sub: `${p.cod} · ${nCajas} caja${nCajas === 1 ? "" : "s"}${cola.length ? ` · quedan ${cola.length} por clasificar` : ""}`,
     cuerpo: `${v.err ? `<div class="h-aviso rj">${v.err}</div>` : ""}
       <label class="campo" style="margin-top:0"><span>Nombre del producto</span><input type="text" id="clN" maxlength="60" value="${esc(v.n ?? (p.nombrado ? p.nombre : ""))}" placeholder="Ej.: Jamón de pavo 1 kg"></label>
       <div class="campo"><span>Marca</span>${marcas.length ? `<div class="pp-mk">${marcas.map(([k, m]) => `<button type="button" class="pp-ch ${k === s ? "on" : ""}" data-cls="${k}" style="--pc:${m.c}"><span class="em">${emb(m)}</span><span><b>${esc(m.n)}</b><small>${esc(provNom(k + "0".repeat(39)) || "Serie " + k)}</small></span></button>`).join("")}</div>` : `<div class="h-aviso">Aún no hay marcas.</div>`}
-        <div class="pr-bt" style="margin-top:8px"><button type="button" class="ed" id="clNuevaM">${ic("info")}+ Crear marca nueva (serie ${natural})</button></div></div>
+        <div class="pr-bt" style="margin-top:8px"><button type="button" class="ed" id="clNuevaM">${ic("info")}+ Crear marca nueva${natural ? ` (serie ${natural})` : ""}</button></div></div>
       ${s ? `<div class="campo"><span>Línea (categoría)</span><div class="lm-ls">${ls.map((l) => `<button type="button" class="lm-l ${lin === l.id ? "on" : ""}" data-cll="${l.id}" style="--lc:${l.c}"><i class="ln-dot"></i>${esc(l.n)}</button>`).join("")}<button type="button" class="lm-l ${lin === "_nueva" ? "on" : ""}" data-cll="_nueva" style="--lc:#8393a9">+ Nueva línea</button><button type="button" class="lm-l ${!lin ? "on" : ""}" data-cll="" style="--lc:#c5cfdc">Sin línea</button></div>
         ${lin === "_nueva" ? `<input type="text" id="clLnN" maxlength="40" value="${esc(v.lineaNueva || "")}" placeholder="Ej.: Jamones" style="margin-top:10px">` : ""}</div>` : ""}
-      ${s && s !== natural ? `<p class="nota">El código empieza con ${natural}, pero quedará en <b>${esc(MARCAS[s].n)}</b> solo para este producto.</p>` : ""}`,
+      ${s && natural && s !== natural ? `<p class="nota">El código empieza con ${natural}, pero quedará en <b>${esc(MARCAS[s].n)}</b> solo para este producto.</p>` : ""}${esSint(key) ? `<p class="nota">${key.startsWith("PX") ? "Esta caja no trae código de producto: la clasificación vale <b>solo para esta caja</b>." : `Vale para <b>todas las cajas</b> con ${esc(etiqSint(key))}.`}</p>` : ""}`,
     botones: [{ t: cola.length ? "GUARDAR Y SIGUIENTE" : "GUARDAR", cls: "verde", fn: () => guardarClasif(key, leer(), cola) }, ...(cola.length ? [{ t: "SALTAR", fn: () => hojaClasificar(cola[0], { cola: cola.slice(1) }) }] : []), { t: "CANCELAR" }] });
   const leer = () => ({ n: $("clN").value.trim(), serie: s, linea: lin, lineaNueva: ($("clLnN") || {}).value?.trim() || v.lineaNueva || "" });
   document.querySelectorAll("[data-cls]").forEach((b) => (b.onclick = () => hojaClasificar(key, { ...leer(), serie: b.dataset.cls, linea: undefined, cola })));
   document.querySelectorAll("[data-cll]").forEach((b) => (b.onclick = () => hojaClasificar(key, { ...leer(), linea: b.dataset.cll, cola })));
-  $("clNuevaM").onclick = () => { const w = leer(); hojaMarca(natural, { luego: () => hojaClasificar(key, { ...w, serie: MARCAS[natural] ? natural : w.serie, cola }) }); };
+  $("clNuevaM").onclick = () => { const w = leer(), antes = new Set(Object.keys(MARCAS)); hojaMarca(natural, { luego: () => { const nueva = Object.keys(MARCAS).find((k) => !antes.has(k)); hojaClasificar(key, { ...w, serie: nueva || (MARCAS[natural] ? natural : w.serie), cola }); } }); };
   if ($("clLnN")) $("clLnN").focus(); else if (!$("clN").value) setTimeout(() => $("clN").focus(), 60);
 }
 function guardarClasif(key, w, cola) {
@@ -3854,7 +3876,7 @@ function guardarClasif(key, w, cola) {
   if (w.n.length < 2) return back("Escriba el <b>nombre</b> del producto.");
   if (!w.serie || !MARCAS[w.serie]) return back("Elija la <b>marca</b> a la que corresponde.");
   if (w.linea === "_nueva" && w.lineaNueva.length < 2) return back("Escriba el nombre de la <b>nueva línea</b>.");
-  const natural = key.slice(0, 2);
+  const natural = esSint(key) ? "" : key.slice(0, 2);
   if (w.serie === natural) delete MAPA[key]; else MAPA[key] = w.serie; gMapa();
   registrados[key] = registrados[key] || { t: Date.now() }; catalogo[key] = w.n; gRegs(); gCat();
   const lid = w.linea === "_nueva" ? lineaPorNombre(w.serie, w.lineaNueva) : w.linea;
@@ -3873,7 +3895,7 @@ const banClasif = (n) => `<div class="lm-ban cl-ban"><span><b>${n} producto${n =
   const n = sinClasif().length, top = c.querySelector(".card");
   c.querySelectorAll(".h-aviso [data-nm]").forEach((b) => b.closest(".h-aviso").remove());
   if (n && top && !c.querySelector(".cl-ban")) top.insertAdjacentHTML("afterend", banClasif(n));
-  c.querySelectorAll("[data-pe]").forEach((b) => { const k = b.dataset.pe; if (!/^\d{11}$/.test(k) || b.parentElement.querySelector("[data-clp]")) return;
+  c.querySelectorAll("[data-pe]").forEach((b) => { const k = b.dataset.pe; if (!(/^\d{11}$/.test(k) || esSint(k)) || b.parentElement.querySelector("[data-clp]")) return;
     const sin = !MARCAS[prodDe(k + "0".repeat(30)).serie];
     b.insertAdjacentHTML("afterend", `<button class="ed ${sin ? "cl-dest" : ""}" data-clp="${k}">${ic("box")}${sin ? "Clasificar" : "Cambiar marca"}</button>`); });
   c.querySelectorAll("[data-clp]").forEach((b) => (b.onclick = () => pedirAdmin("Clasificar producto", () => hojaClasificar(b.dataset.clp))));
@@ -3883,11 +3905,18 @@ const banClasif = (n) => `<div class="lm-ban cl-ban"><span><b>${n} producto${n =
 { const _r = pintarResumen; pintarResumen = function () { _r(); const c = $("resumen"); if (!c || !esAdmin()) return; const n = sinClasif().filter((e) => e.n).length;
   if (n && !c.querySelector(".cl-ban")) { c.insertAdjacentHTML("afterbegin", banClasif(n)); c.querySelector("[data-clt]").onclick = () => pedirAdmin("Clasificar productos", clasificarTodos); } }; }
 /* Ficha de la caja: botón para clasificar su producto */
-{ const _h = hojaDetalle; hojaDetalle = function (id) { _h(id); const x = datos.lecturas.find((l) => l.id === id); if (!x || !/^\d{41}$/.test(x.clave)) return;
-  const k = x.clave.slice(0, 11), sin = !MARCAS[prodDe(x.clave).serie]; if (!sin && !esAdmin()) return;
+{ const _h = hojaDetalle; hojaDetalle = function (id) { _h(id); const x = datos.lecturas.find((l) => l.id === id); if (!x) return;
+  const k = prodDe(x.clave).key, sin = !MARCAS[prodDe(x.clave).serie]; if (k === "OTRO") return; if (!sin && !esAdmin()) return;
   const cu = document.querySelector("#hoja .h-cu"); if (!cu) return;
   cu.insertAdjacentHTML("afterbegin", `<button type="button" class="btn ${sin ? "verde" : ""}" id="clDesdeCaja" style="width:100%;margin-bottom:12px">${ic("box")}${sin ? "CLASIFICAR ESTE PRODUCTO" : "CAMBIAR MARCA O LÍNEA"}</button>`);
   $("clDesdeCaja").onclick = () => pedirAdmin("Clasificar producto", () => hojaClasificar(k)); }; }
+/* Cajas: chip «Clasificar» en las tarjetas de productos sin marca (abre directo la hoja) */
+{ const _l = listaCajas; listaCajas = function () { _l.apply(this, arguments); if (!esAdmin()) return;
+  document.querySelectorAll("#lista article.caja[data-det]").forEach((a) => { const x = datos.lecturas.find((l) => l.id === a.dataset.det); if (!x) return;
+    const p = prodDe(x.clave); if (MARCAS[p.serie] || p.key === "OTRO") return; const ch = a.querySelector(".chips"); if (!ch || ch.querySelector(".cl-chip")) return;
+    ch.insertAdjacentHTML("afterbegin", `<button type="button" class="ch cl-chip" data-clk="${esc(p.key)}">${ic("box")}Clasificar</button>`); });
+  document.querySelectorAll("#lista [data-clk]").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); pedirAdmin("Clasificar producto", () => hojaClasificar(b.dataset.clk)); }));
+}; }
 
 /* ================================================================ v33 · RECUPERAR ACCESO DEL ADMINISTRADOR + ACTUALIZAR DESDE EL INGRESO
    - Código de recuperación del administrador (12 caracteres, se muestra una sola vez; se guarda solo su huella PBKDF2).
