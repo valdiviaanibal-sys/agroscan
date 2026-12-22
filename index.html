@@ -969,6 +969,52 @@ body.sp-on .tabs,body.sp-on .totales{visibility:hidden}
 .rp-ic .i{width:22px;height:22px}
 .lg-ux{display:block;font-weight:600;font-size:11.5px;letter-spacing:0;text-transform:none;color:#9fbde3;margin-top:3px}.lg-ux b{font-weight:700}
 .lg-cja li{margin:4px 0}.lg-cja small{color:#bfe0d9}
+
+/* v40 cuadre con factura */
+#fcEsc{margin:14px 0 0}
+.fc-card{border-radius:20px;padding:16px;background:#fff;border:1.5px solid var(--n100);box-shadow:0 6px 22px -14px rgb(11 31 58/.35)}
+.fc-card.vacia{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;background:linear-gradient(135deg,#eef4ff,#fff)}
+.fc-card.vacia b{display:block;font-size:16px}.fc-card.vacia small{display:block;color:var(--sutil);font-size:13px;line-height:1.4;margin-top:2px;max-width:34ch}
+.fc-card.est-ok{border-color:#6ce9a6;background:linear-gradient(135deg,#ecfdf3,#fff)}.fc-card.est-sobra{border-color:#fda29b}.fc-card.est-falta{border-color:#fedf89}
+.fc-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.fc-top small{font-size:11px;font-weight:800;letter-spacing:1px;color:var(--sutil)}
+.fc-top b{display:block;font-size:30px;font-weight:800;line-height:1.1;margin-top:2px}.fc-top b span{font-size:15px;font-weight:700;color:var(--sutil)}
+.fc-ch{display:inline-flex;align-items:center;white-space:nowrap;padding:5px 10px;border-radius:999px;font-size:12px;font-weight:800;color:var(--fc);background:var(--fcb);border:1px solid color-mix(in srgb,var(--fc) 25%,transparent)}
+.fc-bar{height:10px;border-radius:99px;background:var(--n100);overflow:hidden;margin:12px 0 6px}.fc-bar.big{height:14px}
+.fc-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#1f7a52,#2fb27a);transition:width .5s var(--ease,ease)}
+.est-sobra .fc-bar i,.fc-card.est-sobra .fc-bar i{background:linear-gradient(90deg,#d92d20,#f97066)}
+.fc-sub{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--sutil);font-weight:600}.fc-warn{color:#b42318;font-weight:800}
+.fc-mini{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.fc-mini li{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:8px 10px;border-radius:10px;background:#fffaeb}.fc-mini li span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fc-mini b{color:#93370d;white-space:nowrap}
+.fc-acc{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.fc-acc .btn{min-height:46px}
+.fc-g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:360px){.fc-g2,.fc-acc{grid-template-columns:1fr}}
+.fc-ls{display:flex;flex-direction:column;gap:8px}
+.fc-l{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1.5px solid var(--n100);border-radius:14px;background:#fff}
+.fc-lb{flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer}
+.fc-lb b{display:block;font-size:14.5px}.fc-lb small{display:block;font-size:12px;color:var(--sutil);margin-top:2px}
+.fc-kg{font-weight:800;font-size:15px;white-space:nowrap}.fc-kg small{font-size:11px;margin-left:2px;color:var(--sutil)}
+.fc-add{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.fc-add .btn{min-height:48px}
+.fc-det{margin-top:14px}.fc-det summary{cursor:pointer;font-weight:700;font-size:13.5px;color:var(--sutil);padding:8px 0}
+.fc-op{display:flex;flex-direction:column;gap:6px;max-height:34vh;overflow:auto}
+.fc-o{display:flex;align-items:center;gap:10px;text-align:left;padding:8px 10px;min-height:52px;border:2px solid var(--n100);border-radius:12px;background:#fff;font:inherit;color:inherit;cursor:pointer}
+.fc-o .em{width:38px;height:28px;display:grid;place-items:center;flex:none}.fc-o b{display:block;font-size:14px}.fc-o small{font-size:11.5px;color:var(--sutil)}
+.fc-o.on{border-color:var(--pc);background:color-mix(in srgb,var(--pc) 8%,#fff);box-shadow:0 0 0 3px color-mix(in srgb,var(--pc) 18%,transparent)}
+.fc-ta{width:100%;box-sizing:border-box;border:1.5px solid var(--linea);border-radius:12px;padding:12px;font:14px/1.5 ui-monospace,Menlo,monospace}
+.fc-tot{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.fc-tot>div{border:1.5px solid var(--n100);border-radius:14px;padding:10px;background:#fff}.fc-tot small{display:block;font-size:10.5px;font-weight:800;letter-spacing:.8px;color:var(--sutil)}.fc-tot b{display:block;font-size:18px;font-weight:800;margin-top:2px}
+.fc-tot .d-ok b{color:#05603a}.fc-tot .d-falta b,.fc-tot .d-revisar b{color:#93370d}.fc-tot .d-sobra b{color:#b42318}
+.fc-tab{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.fc-r{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;padding:10px 12px;border-radius:12px;border-left:5px solid #98a2b3;background:#f9fafb}
+.fc-r.e-ok{border-left-color:#12b76a;background:#f6fef9}.fc-r.e-falta{border-left-color:#f79009;background:#fffcf5}.fc-r.e-sobra{border-left-color:#f04438;background:#fffbfa}
+.fc-rn{min-width:0}.fc-rn b{display:block;font-size:14px}.fc-rn small{display:block;font-size:11.5px;color:var(--sutil);margin-top:2px}
+.fc-rk{text-align:right;white-space:nowrap}.fc-rk span{display:block;font-size:12px;color:var(--sutil)}.fc-rk b{font-size:15px}
+.fc-r .fc-ch,.fc-r .ed{grid-column:1/-1;justify-self:start}
+.fc-res{margin-bottom:14px}
+.fc-aviso{margin-top:12px;padding:12px 14px;border-radius:14px;display:flex;flex-direction:column;gap:2px;border-left:6px solid #98a2b3;background:#f9fafb}
+.fc-aviso b{font-size:14.5px}.fc-aviso span{font-size:16px;font-weight:800}.fc-aviso small{font-size:12px;color:var(--sutil)}
+.fc-aviso.e-ok{border-left-color:#12b76a;background:#ecfdf3}.fc-aviso.e-falta{border-left-color:#f79009;background:#fffaeb}.fc-aviso.e-sobra{border-left-color:#f04438;background:#fef3f2}
+.fc-bar.b-sobra i{background:linear-gradient(90deg,#d92d20,#f97066)}.fc-bar.b-ok i{background:linear-gradient(90deg,#039855,#32d583)}
 </style>
 </head>
 <body>
@@ -2371,16 +2417,18 @@ function construirXlsx() {
   const cab3 = ["Fecha y hora", "Guía", "Producto", "Código de barras", "Origen"];
   const filas3 = datos.duplicados.map((d) => [{ t: fmtHora(d.t), s: 17 }, d.guia, prodDe(d.clave).nombre, d.clave, d.origen]);
   const T = (n) => `<Override PartName="/xl/worksheets/sheet${n}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`;
+  const FX = typeof hojaFacturaXlsx === "function" ? hojaFacturaXlsx(NX) : null;
   const R = (n) => `<Relationship Id="rId${n}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${n}.xml"/>`;
   return zip([
-    ["[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${T(1)}${T(2)}${T(3)}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
+    ["[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${T(1)}${T(2)}${T(3)}${FX ? T(4) : ""}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
     ["_rels/.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
-    ["xl/workbook.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="LECTURAS" sheetId="1" r:id="rId1"/><sheet name="RESUMEN" sheetId="2" r:id="rId2"/><sheet name="DUPLICADOS" sheetId="3" r:id="rId3"/></sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`],
-    ["xl/_rels/workbook.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${R(1)}${R(2)}${R(3)}<Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ["xl/workbook.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="LECTURAS" sheetId="1" r:id="rId1"/><sheet name="RESUMEN" sheetId="2" r:id="rId2"/><sheet name="DUPLICADOS" sheetId="3" r:id="rId3"/>${FX ? '<sheet name="CUADRE FACTURA" sheetId="4" r:id="rId4"/>' : ""}</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`],
+    ["xl/_rels/workbook.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${R(1)}${R(2)}${R(3)}${FX ? R(4) : ""}<Relationship Id="rId99" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
     ["xl/styles.xml", estilos],
     ["xl/worksheets/sheet1.xml", hoja(cab, filas, [5, 20, 16, 14, 28, 28, 16, 14, 20, 13, 18, 30, 46, 60, 22, 18, 60, 12, 14, 12, 18, 22, 34, 40, 26], total)],
     ["xl/worksheets/sheet2.xml", hoja(cab2, filas2, [30, 28, 16, 9, 16, 14, 14, 14], total2)],
     ["xl/worksheets/sheet3.xml", hoja(cab3, filas3, [20, 16, 28, 46, 12])],
+    ...(FX ? [["xl/worksheets/sheet4.xml", FX]] : []),
   ]);
 }
 const nombreArchivo = (ext) => `${(datos.guia || "prueba").replace(/[^\w.-]+/g, "_")}.${ext}`;
@@ -3463,8 +3511,9 @@ $("btnCaptura").onclick = async () => {
 
 
 /* ================================================================ VERSIÓN, NOVEDADES Y DERECHOS */
-const APP = { v: "39", fecha: "2026-12-21", titular: "Aníbal Valdivia", sitio: "avaldiviai.cl" };
+const APP = { v: "40", fecha: "2026-12-21", titular: "Aníbal Valdivia", sitio: "avaldiviai.cl" };
 const NOVEDADES = [
+  ["40", "2026-12-21", ["Cuadre con factura: cargue las líneas de la factura (producto, línea o marca y kilos) y, escaneando en cualquier orden, vea cuánto falta o sobra por línea y en total.", "Pegar líneas copiadas del correo o Excel: la app propone a qué producto corresponde cada una.", "Al guardar cada caja muestra el avance de su línea y avisa si el producto no está en la factura.", "Nueva hoja «CUADRE FACTURA» en el Excel."]],
   ["39", "2026-12-21", ["«¿No reconoce su PIN? Ver diagnóstico» en el ingreso: muestra navegador, usuarios de este teléfono, bloqueos y nombres repetidos, sin revelar los PIN.", "La lista de usuarios muestra el último ingreso y avisa si hay dos con el mismo nombre."]],
   ["38", "2026-12-21", ["Botón «Ver / Ocultar» en el PIN de ingreso (se oculta solo a los 15 segundos) y en todos los campos de PIN.", "Respaldo: «Guardar en Google Drive» y «Enviar por correo», con correo opcional guardado para los respaldos."]],
   ["37", "2026-12-21", ["Auditoría de seguridad: nombres de marcas, productos y proveedores ya no pueden inyectar código en la pantalla.", "Excel: conteos exactos por marca y producto sin límite de 1.000 filas, sin errores con nombres que llevan & < > o * y con columnas más allá de la Z.", "Respaldo al combinar: ya no se pierden las líneas ni los vencimientos del respaldo.", "Código de configuración: ahora lleva líneas, clasificaciones y productos en espera.", "«Vaciar prueba» descarga antes un respaldo completo; la sesión vence a las 12 horas."]],
@@ -4067,13 +4116,13 @@ const SES_MAX = 12 * 3600 * 1000;
 function hojaVaciar() {
   const n = datos.lecturas.length, kgT = datos.lecturas.reduce((a, x) => a + x.gramos, 0) / 1000;
   abrirHoja({ tipo: "dup", color: "var(--rojo)", icono: ic("trash"), titulo: "¿Vaciar esta prueba?", sub: "Primero se descarga un respaldo completo",
-    cuerpo: `<p style="margin:0;font-size:14px;line-height:1.5">Se quitarán de este teléfono <b>${n} caja${n === 1 ? "" : "s"}</b> (${kgf(kgT * 1000, 3)} kg) y <b>${datos.duplicados.length} repeticiones</b>.</p>
+    cuerpo: `<p style="margin:0;font-size:14px;line-height:1.5">Se quitarán de este teléfono <b>${n} caja${n === 1 ? "" : "s"}</b> (${kgf(kgT * 1000, 3)} kg), <b>${datos.duplicados.length} repeticiones</b>${datos.factura ? " y la factura cargada" : ""}.</p>
       <p class="nota">Antes se descarga el respaldo con todas las cajas y fotos. Con «Restaurar respaldo» se recuperan cuando quiera. Queda anotado en el registro de cambios.</p>`,
     botones: [{ t: "DESCARGAR RESPALDO Y VACIAR", cls: "rojo", fn: async () => {
       try { const r = await armarRespaldo(true); descargar(new Blob([JSON.stringify(r)], { type: "application/json" }), nombreResp().replace("respaldo", "respaldo_antes_de_vaciar")); }
       catch (e) { return mostrar("aviso", "NO SE VACIÓ", "<p>No se pudo crear el respaldo, por eso no se borró nada. Libere espacio en el teléfono e inténtelo otra vez.</p>"); }
       auditar("prueba", `Vació la prueba ${datos.guia}: ${n} cajas, ${kgf(kgT * 1000, 3)} kg (respaldo descargado antes)`);
-      datos.lecturas = []; datos.duplicados = []; guardar(); fotoVaciar(); Object.keys(_urls).forEach((k) => { URL.revokeObjectURL(_urls[k]); delete _urls[k]; }); limpiarFiltros(); pintar(); ir("escanear");
+      datos.lecturas = []; datos.duplicados = []; datos.factura = null; guardar(); fotoVaciar(); Object.keys(_urls).forEach((k) => { URL.revokeObjectURL(_urls[k]); delete _urls[k]; }); limpiarFiltros(); pintar(); ir("escanear");
       mostrar("ok", "PRUEBA VACIADA", "<p>El respaldo quedó en Descargas.</p>"); } }, { t: "CANCELAR" }] });
 }
 $("btnVaciar").onclick = () => { if (!datos.lecturas.length && !datos.duplicados.length) return mostrar("info", "NADA QUE VACIAR", "<p>La prueba no tiene cajas.</p>"); pedirAdmin("Vaciar prueba", hojaVaciar); };
@@ -4167,6 +4216,202 @@ function pantallaDiag() {
   $("dgVol").onclick = elegirUsuario; $("dgOlv").onclick = pantallaRecuperar;
 }
 if (document.body.classList.contains("bloq") && !U && usuarios.some((u) => u.activo)) elegirUsuario();
+
+/* ================================================================ v40 · CUADRE CON FACTURA
+   Recepción diaria de más de 1.000 kg de muchas marcas y productos: se cargan las líneas de la factura (producto, línea o marca
+   y kilos facturados) y, escaneando en CUALQUIER orden, la app va sumando y muestra cuánto falta o sobra en cada línea y en total.
+   Regla de asignación (sin contar dos veces): cada caja va a la línea más específica que la incluye: producto → línea → marca.
+   Las cajas que no calzan con ninguna línea quedan en «Escaneado fuera de la factura». */
+const FAC_TIPOS = { prod: "Producto", linea: "Línea", marca: "Marca" };
+const facDe = () => datos.factura || null;
+function facNueva() { return { num: "", prov: "", fecha: hoyISO(), tol: 10, lineas: [], t: ahoraISO(), por: U ? U.nombre : "" }; }
+function hoyISO() { const d = new Date(), p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; }
+/* número chileno: 1.234,560 · 300,5 · 300.5 · 1234 → gramos */
+function aGramos(t) {
+  let s = String(t ?? "").trim().replace(/\s|kg|kgs|kilos?/gi, ""); if (!s) return null;
+  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+  else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
+  const n = +s; return Number.isFinite(n) && n >= 0 ? Math.round(n * 1000) : null;
+}
+const gTx = (g) => (g == null ? "" : kgf(g, 3));
+function alcTx(a) {
+  if (!a || !a.t) return "Sin asociar";
+  if (a.t === "prod") { const p = prodDe(a.id + (/^\d{11}$/.test(a.id) ? "0".repeat(30) : "0".repeat(30))); return `${p.nombre} · ${p.marca.n}`; }
+  if (a.t === "linea") { const l = LN.lineas[a.id]; return l ? `Línea ${l.n} · ${(MARCAS[l.serie] || OTRA).n}` : "Línea eliminada"; }
+  if (a.t === "marca") return `Toda la marca ${(MARCAS[a.id] || OTRA).n}`;
+  return "Sin asociar";
+}
+const alcRango = (a) => (a && a.t === "prod" ? 0 : a && a.t === "linea" ? 1 : a && a.t === "marca" ? 2 : 9);
+function enAlc(x, a) { if (!a || !a.t) return false; const p = prodDe(x.clave);
+  if (a.t === "prod") return p.key === a.id; if (a.t === "linea") { const l = lineaDe(x.clave); return !!l && l.id === a.id; } if (a.t === "marca") return p.serie === a.id; return false; }
+
+function calcFactura() {
+  const f = facDe(); if (!f) return null;
+  const L = f.lineas.map((l) => ({ ...l, g: 0, n: 0 })), orden = L.map((l, i) => i).sort((a, b) => alcRango(L[a].alc) - alcRango(L[b].alc));
+  const fuera = new Map(); let gT = 0, nT = 0;
+  for (const x of datos.lecturas) { gT += x.gramos; nT++;
+    const i = orden.find((k) => enAlc(x, L[k].alc));
+    if (i !== undefined) { L[i].g += x.gramos; L[i].n++; }
+    else { const p = prodDe(x.clave), e = fuera.get(p.key) || { p, g: 0, n: 0 }; e.g += x.gramos; e.n++; fuera.set(p.key, e); } }
+  const tol = Math.max(0, f.tol || 0);
+  for (const l of L) { l.dif = l.g - (l.kg || 0); l.est = !l.alc || !l.alc.t ? "sin" : Math.abs(l.dif) <= tol ? "ok" : l.dif < 0 ? "falta" : "sobra"; }
+  const gF = L.reduce((a, l) => a + (l.kg || 0), 0), gEnF = L.reduce((a, l) => a + l.g, 0), gFuera = [...fuera.values()].reduce((a, e) => a + e.g, 0);
+  const dif = gT - gF, est = !L.length ? "vacia" : Math.abs(dif) <= tol && L.every((l) => l.est === "ok") && !fuera.size ? "ok" : dif < -tol ? "falta" : dif > tol ? "sobra" : "revisar";
+  return { f, L, fuera: [...fuera.values()].sort((a, b) => b.g - a.g), gF, gT, nT, gEnF, gFuera, dif, est, pct: gF ? Math.min(999, (gT / gF) * 100) : 0, tol };
+}
+const EF = { ok: ["Cuadra", "#05603a", "#ecfdf3"], falta: ["Falta", "#93370d", "#fffaeb"], sobra: ["Sobra", "#b42318", "#fef3f2"], sin: ["Sin asociar", "#475467", "#f2f4f7"], revisar: ["Revisar", "#93370d", "#fffaeb"], vacia: ["Sin líneas", "#475467", "#f2f4f7"] };
+const chipEF = (e, txt) => `<span class="fc-ch" style="--fc:${EF[e][1]};--fcb:${EF[e][2]}">${txt || EF[e][0]}</span>`;
+const difTx = (d) => (d === 0 ? "0,000" : (d > 0 ? "+" : "−") + kgf(Math.abs(d), 3));
+
+/* ---------- tarjeta en ESCANEAR ---------- */
+function cardFactura() {
+  const c = calcFactura();
+  if (!c) return `<div class="fc-card vacia"><div><b>Cuadre con factura</b><small>Cargue los kilos de la factura y vea, mientras escanea, cuánto falta por producto.</small></div><button class="btn verde" data-fac="abrir">+ CARGAR FACTURA</button></div>`;
+  const falta = c.L.filter((l) => l.est === "falta").sort((a, b) => a.dif - b.dif).slice(0, 3);
+  return `<div class="fc-card est-${c.est}" role="region" aria-label="Cuadre con factura">
+    <div class="fc-top"><div><small>FACTURA ${esc(c.f.num || "—")}${c.f.prov ? " · " + esc(c.f.prov) : ""}</small><b class="tnum">${kgf(c.gT, 3)} <span>/ ${kgf(c.gF, 3)} kg</span></b></div>${chipEF(c.est === "vacia" ? "vacia" : c.est, c.est === "falta" ? `Faltan ${kgf(-c.dif, 3)} kg` : c.est === "sobra" ? `Sobran ${kgf(c.dif, 3)} kg` : null)}</div>
+    <div class="fc-bar b-${c.est}"><i style="width:${Math.min(100, c.pct).toFixed(1)}%"></i></div>
+    <div class="fc-sub"><span>${c.pct.toFixed(1).replace(".", ",")}% · ${c.nT} caja${c.nT === 1 ? "" : "s"}</span>${c.fuera.length ? `<span class="fc-warn">${c.fuera.length} producto${c.fuera.length === 1 ? "" : "s"} fuera de la factura</span>` : ""}</div>
+    ${falta.length ? `<ul class="fc-mini">${falta.map((l) => `<li><span>${esc(l.desc || alcTx(l.alc))}</span><b class="tnum">faltan ${kgf(-l.dif, 3)}</b></li>`).join("")}</ul>` : ""}
+    <div class="fc-acc"><button class="btn verde" data-fac="cuadre">VER CUADRE</button><button class="btn" data-fac="abrir">EDITAR FACTURA</button></div></div>`;
+}
+function pintarFacEsc() {
+  const v = $("v-escanear"); if (!v) return; let el = $("fcEsc");
+  if (!el) { const h = v.querySelector(".hero-rec"); if (!h) return; h.insertAdjacentHTML("afterend", `<div id="fcEsc"></div>`); el = $("fcEsc"); }
+  el.innerHTML = cardFactura(); ligarFac(el);
+}
+function ligarFac(raiz) { raiz.querySelectorAll("[data-fac]").forEach((b) => (b.onclick = () => (b.dataset.fac === "cuadre" ? hojaCuadre() : hojaFactura()))); }
+
+/* ---------- hoja: cargar / editar factura ---------- */
+function hojaFactura(msg) {
+  if (!datos.factura) { datos.factura = facNueva(); guardar(); auditar("factura", "Creó la factura de la recepción"); }
+  const f = datos.factura, c = calcFactura();
+  abrirHoja({ foco: false, color: "var(--azul)", icono: ic("box"), titulo: "Factura de la recepción", sub: `${f.lineas.length} línea${f.lineas.length === 1 ? "" : "s"} · ${kgf(c.gF, 3)} kg facturados`,
+    cuerpo: `${msg ? `<div class="h-aviso vd">${msg}</div>` : ""}
+      <div class="fc-g2"><label class="campo" style="margin-top:0"><span>N° factura / guía</span><input type="text" id="fcNum" maxlength="30" value="${esc(f.num)}" placeholder="Ej.: 482193"></label>
+        <label class="campo" style="margin-top:0"><span>Proveedor</span><input type="text" id="fcProv" maxlength="40" list="fcProvL" value="${esc(f.prov)}" placeholder="Ej.: Agrosuper"><datalist id="fcProvL">${provLista().map(([, p]) => `<option value="${esc(p.n)}">`).join("")}</datalist></label></div>
+      <div class="sec">Líneas de la factura</div>
+      ${f.lineas.length ? `<div class="fc-ls">${f.lineas.map((l) => { const x = c.L.find((y) => y.id === l.id);
+        return `<div class="fc-l"><button type="button" class="fc-lb" data-fle="${l.id}"><b>${esc(l.desc || alcTx(l.alc))}</b><small>${esc(FAC_TIPOS[l.alc && l.alc.t] || "Sin asociar")}: ${esc(alcTx(l.alc))}${l.cajas ? ` · ${l.cajas} cajas` : ""}</small></button>
+          <span class="fc-kg tnum">${gTx(l.kg)}<small>kg</small></span>${chipEF(x.est)}</div>`; }).join("")}</div>` : `<div class="vacio" style="padding:14px"><b>Aún no hay líneas</b>Agregue cada producto de la factura con sus kilos, o pegue las líneas copiadas desde el correo o el Excel.</div>`}
+      <div class="fc-add"><button type="button" class="btn verde" id="fcAdd">+ AGREGAR LÍNEA</button><button type="button" class="btn" id="fcPeg">PEGAR LÍNEAS</button></div>
+      <details class="fc-det"><summary>Tolerancia y opciones</summary>
+        <label class="campo"><span>Tolerancia por línea (kg)</span><input type="text" id="fcTol" inputmode="decimal" value="${kgf(f.tol, 3)}"><small class="nota">Diferencia que se acepta como «cuadra». Use 0 para exigir el peso exacto.</small></label>
+        <div class="pr-bt" style="margin-top:10px"><button class="ed rj" id="fcBorrar">${ic("trash")}Quitar la factura</button></div></details>`,
+    botones: [{ t: "GUARDAR Y VER CUADRE", cls: "verde", fn: () => { leerCab(); hojaCuadre(); } }, { t: "CERRAR", fn: () => leerCab() }] });
+  const leerCab = () => { const n = $("fcNum").value.trim(), p = $("fcProv").value.trim(), t = aGramos($("fcTol").value);
+    if (n !== f.num || p !== f.prov || (t != null && t !== f.tol)) { f.num = n; f.prov = p; if (t != null) f.tol = t; guardar(); auditar("factura", `Datos de factura: N° ${n || "—"} · ${p || "—"} · tolerancia ${kgf(f.tol, 3)} kg`); } pintarFacTodo(); };
+  $("fcAdd").onclick = () => { leerCab(); hojaLineaFac(""); };
+  $("fcPeg").onclick = () => { leerCab(); hojaPegarFac(); };
+  document.querySelectorAll("[data-fle]").forEach((b) => (b.onclick = () => { leerCab(); hojaLineaFac(b.dataset.fle); }));
+  $("fcBorrar").onclick = () => pedirAdmin("Quitar la factura", () => { auditar("factura", `Quitó la factura ${f.num || ""} (${f.lineas.length} líneas, ${kgf(c.gF, 3)} kg)`); datos.factura = null; guardar(); cerrarHoja(); pintarFacTodo(); });
+}
+
+/* ---------- hoja: una línea (producto / línea / marca + kilos) ---------- */
+let FQ = "";
+function hojaLineaFac(id, v = {}) {
+  const f = datos.factura, l0 = f.lineas.find((x) => x.id === id) || null, alc = v.alc !== undefined ? v.alc : l0 ? l0.alc : null;
+  const q = normT(v.q ?? FQ), hit = (t) => !q || normT(t).includes(q);
+  const prods = listaProductos().filter((e) => hit(`${e.p.nombre} ${e.p.marca.n} ${e.p.cod}`)).sort((a, b) => b.n - a.n || a.p.nombre.localeCompare(b.p.nombre, "es")).slice(0, 40);
+  const lins = Object.entries(LN.lineas).filter(([, l]) => hit(`${l.n} ${(MARCAS[l.serie] || OTRA).n}`));
+  const mks = Object.entries(MARCAS).filter(([, m]) => hit(m.n));
+  const on = (t, k) => alc && alc.t === t && alc.id === k ? "on" : "";
+  abrirHoja({ foco: false, color: "var(--azul)", icono: ic("box"), titulo: l0 ? "Editar línea de factura" : "Nueva línea de factura", sub: alc ? alcTx(alc) : "Elija producto, línea o marca",
+    cuerpo: `${v.err ? `<div class="h-aviso rj">${v.err}</div>` : ""}
+      <div class="fc-g2"><label class="campo" style="margin-top:0"><span>Kilos facturados</span><input type="text" id="flKg" inputmode="decimal" value="${esc(v.kg ?? (l0 ? gTx(l0.kg) : ""))}" placeholder="Ej.: 312,450"></label>
+        <label class="campo" style="margin-top:0"><span>Cajas <em>(opcional)</em></span><input type="text" id="flCj" inputmode="numeric" value="${esc(v.cj ?? (l0 && l0.cajas ? l0.cajas : ""))}" placeholder="Ej.: 24"></label></div>
+      <label class="campo"><span>Descripción en la factura <em>(opcional)</em></span><input type="text" id="flDesc" maxlength="60" value="${esc(v.desc ?? (l0 ? l0.desc : ""))}" placeholder="Como aparece en la factura"></label>
+      <label class="campo"><span>¿A qué corresponde?</span><input type="search" id="flQ" value="${esc(v.q ?? FQ)}" placeholder="Buscar producto, línea o marca…"></label>
+      ${prods.length ? `<div class="sec">Productos</div><div class="fc-op">${prods.map((e) => `<button type="button" class="fc-o ${on("prod", e.key)}" data-fa="prod" data-fid="${esc(e.key)}" style="--pc:${e.p.marca.c}"><span class="em">${emb(e.p.marca)}</span><span><b>${esc(e.p.nombre)}</b><small>${esc(e.p.marca.n)}${lineaDe(e.key) ? " · " + esc(lineaDe(e.key).n) : ""}${e.n ? ` · ${e.n} cajas hoy` : ""}</small></span></button>`).join("")}</div>` : ""}
+      ${lins.length ? `<div class="sec">Líneas <small>(suma todos sus productos)</small></div><div class="fc-op">${lins.map(([k, l]) => `<button type="button" class="fc-o ${on("linea", k)}" data-fa="linea" data-fid="${k}" style="--pc:${l.c}"><span class="em"><i class="ln-dot" style="--lc:${l.c};width:14px;height:14px;display:block;border-radius:50%;background:${l.c}"></i></span><span><b>${esc(l.n)}</b><small>${esc((MARCAS[l.serie] || OTRA).n)}</small></span></button>`).join("")}</div>` : ""}
+      ${mks.length ? `<div class="sec">Marcas <small>(suma toda la marca)</small></div><div class="fc-op">${mks.map(([k, m]) => `<button type="button" class="fc-o ${on("marca", k)}" data-fa="marca" data-fid="${k}" style="--pc:${m.c}"><span class="em">${emb(m)}</span><span><b>${esc(m.n)}</b><small>Serie ${k}</small></span></button>`).join("")}</div>` : ""}
+      ${!prods.length && !lins.length && !mks.length ? `<div class="vacio" style="padding:14px"><b>Sin resultados</b>Pruebe con otra palabra.</div>` : ""}`,
+    botones: [{ t: l0 ? "GUARDAR LÍNEA" : "AGREGAR LÍNEA", cls: "verde", fn: () => guardarLineaFac(id, leer()) }, ...(l0 ? [{ t: "QUITAR LÍNEA", cls: "rojo", fn: () => { f.lineas = f.lineas.filter((x) => x.id !== id); guardar(); auditar("factura", `Quitó la línea ${l0.desc || alcTx(l0.alc)} (${gTx(l0.kg)} kg)`); pintarFacTodo(); hojaFactura(); } }] : []), { t: "VOLVER", fn: () => hojaFactura() }] });
+  const leer = () => ({ kg: $("flKg").value, cj: $("flCj").value, desc: $("flDesc").value, q: $("flQ").value, alc });
+  document.querySelectorAll("[data-fa]").forEach((b) => (b.onclick = () => hojaLineaFac(id, { ...leer(), alc: { t: b.dataset.fa, id: b.dataset.fid } })));
+  let tq; $("flQ").oninput = () => { clearTimeout(tq); tq = setTimeout(() => { FQ = $("flQ").value; const w = leer(); hojaLineaFac(id, w); const i = $("flQ"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250); };
+  if (!l0 && !v.kg) setTimeout(() => $("flKg") && $("flKg").focus(), 60);
+}
+function guardarLineaFac(id, w) {
+  const f = datos.factura, g = aGramos(w.kg), cj = w.cj.trim() ? parseInt(w.cj, 10) : null;
+  if (g == null || g <= 0) return hojaLineaFac(id, { ...w, err: "Escriba los <b>kilos facturados</b> (ej.: 312,450)." });
+  if (!w.alc || !w.alc.t) return hojaLineaFac(id, { ...w, err: "Elija a qué <b>producto, línea o marca</b> corresponde." });
+  if (cj != null && (!Number.isFinite(cj) || cj < 0)) return hojaLineaFac(id, { ...w, err: "Las cajas deben ser un número entero." });
+  const dup = f.lineas.find((x) => x.id !== id && x.alc && x.alc.t === w.alc.t && x.alc.id === w.alc.id);
+  if (dup) return hojaLineaFac(id, { ...w, err: `Ya hay una línea para <b>${esc(alcTx(w.alc))}</b> (${gTx(dup.kg)} kg). Edítela o sume los kilos ahí.` });
+  const l = f.lineas.find((x) => x.id === id), datosL = { desc: w.desc.trim(), kg: g, cajas: cj, alc: w.alc };
+  if (l) { Object.assign(l, datosL); auditar("factura", `Editó la línea ${datosL.desc || alcTx(w.alc)}: ${gTx(g)} kg`); }
+  else { f.lineas.push({ id: "fl" + Date.now().toString(36), ...datosL }); auditar("factura", `Agregó la línea ${datosL.desc || alcTx(w.alc)}: ${gTx(g)} kg`); }
+  FQ = ""; guardar(); pintarFacTodo(); hojaFactura(`✓ Línea ${esc(datosL.desc || alcTx(w.alc))} · ${gTx(g)} kg`);
+}
+
+/* ---------- pegar líneas desde correo / Excel ---------- */
+function adivinarAlc(desc) {
+  const d = normT(desc); let best = null, sc = 0;
+  const prueba = (t, a, peso) => { const n = normT(t); if (n.length < 3) return; let s = 0; if (d.includes(n)) s = n.length * 3; else { const ws = n.split(/\s+/).filter((w) => w.length >= 4); const hits = ws.filter((w) => d.includes(w.slice(0, 5))).length; if (hits) s = hits * 4 + (hits === ws.length ? 6 : 0); } s *= peso; if (s > sc) { sc = s; best = a; } };
+  for (const e of listaProductos()) prueba(e.p.nombre, { t: "prod", id: e.key }, 1.2);
+  for (const [k, l] of Object.entries(LN.lineas)) prueba(l.n, { t: "linea", id: k }, 1);
+  for (const [k, m] of Object.entries(MARCAS)) prueba(m.n, { t: "marca", id: k }, 0.8);
+  return sc >= 8 ? best : null;
+}
+function hojaPegarFac(txt = "", prev = null) {
+  abrirHoja({ foco: false, color: "var(--azul)", icono: ic("box"), titulo: "Pegar líneas de la factura", sub: "Una línea por producto: descripción y kilos",
+    cuerpo: `<textarea id="fpT" rows="7" class="fc-ta" placeholder="Pechuga de pollo IQF    312,450&#10;Jamón de pavo 1 kg    48,200&#10;Super Cerdo pulpa    1.034,560">${esc(txt)}</textarea>
+      <p class="nota">Copie las filas desde el correo o el Excel. En cada fila se toma el <b>último número</b> como kilos; lo demás es la descripción. La app propone a qué producto corresponde: revíselo después.</p>
+      ${prev ? `<div class="sec">Vista previa · ${prev.length} línea${prev.length === 1 ? "" : "s"}</div><div class="fc-ls">${prev.map((p) => `<div class="fc-l"><span class="fc-lb"><b>${esc(p.desc)}</b><small>${p.alc ? esc(alcTx(p.alc)) : "<b style='color:#b42318'>Sin asociar: elíjalo después</b>"}</small></span><span class="fc-kg tnum">${gTx(p.kg)}<small>kg</small></span></div>`).join("")}</div>` : ""}`,
+    botones: prev ? [{ t: `AGREGAR ${prev.length} LÍNEA${prev.length === 1 ? "" : "S"}`, cls: "verde", fn: () => { const f = datos.factura; let n = 0;
+        for (const p of prev) { const d = p.alc && f.lineas.find((x) => x.alc && x.alc.t === p.alc.t && x.alc.id === p.alc.id); if (d) d.kg += p.kg; else f.lineas.push({ id: "fl" + Date.now().toString(36) + (n++), desc: p.desc, kg: p.kg, cajas: null, alc: p.alc }); }
+        guardar(); auditar("factura", `Pegó ${prev.length} líneas de factura (${gTx(prev.reduce((a, p) => a + p.kg, 0))} kg)`); pintarFacTodo(); hojaFactura(`✓ ${prev.length} líneas agregadas. Revise las «Sin asociar».`); } }, { t: "VOLVER A EDITAR", fn: () => hojaPegarFac($("fpT").value) }]
+      : [{ t: "REVISAR", cls: "verde", fn: () => { const out = [];
+        for (const raw of $("fpT").value.split(/\r?\n/)) { const s = raw.trim(); if (!s) continue; const m = s.match(/(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?)\s*(?:kg|kgs|kilos?)?\s*$/i); if (!m) continue;
+          const g = aGramos(m[1]); if (!g) continue; const desc = s.slice(0, m.index).replace(/[\t;|]+/g, " ").replace(/\s{2,}/g, " ").trim() || "Línea"; out.push({ desc, kg: g, alc: adivinarAlc(desc) }); }
+        hojaPegarFac($("fpT").value, out.length ? out : null); if (!out.length) mostrarAvisoHoja("No encontré filas con kilos. Revise que cada fila termine en un número."); } }, { t: "VOLVER", fn: () => hojaFactura() }] });
+}
+
+/* ---------- hoja y panel: cuadre ---------- */
+function htmlCuadre(c) {
+  if (!c) return "";
+  return `<div class="fc-tot"><div><small>FACTURADO</small><b class="tnum">${kgf(c.gF, 3)}</b></div><div><small>ESCANEADO</small><b class="tnum">${kgf(c.gT, 3)}</b></div><div class="d-${c.est}"><small>DIFERENCIA</small><b class="tnum">${difTx(c.dif)}</b></div></div>
+    <div class="fc-bar big b-${c.est}"><i style="width:${Math.min(100, c.pct).toFixed(1)}%"></i></div>
+    <p class="nota" style="margin-top:6px">${c.est === "ok" ? "✓ <b>La recepción cuadra con la factura.</b>" : c.est === "falta" ? `Faltan <b>${kgf(-c.dif, 3)} kg</b> por escanear.` : c.est === "sobra" ? `Hay <b>${kgf(c.dif, 3)} kg</b> más de lo facturado.` : c.est === "vacia" ? "Agregue líneas a la factura." : "El total calza, pero hay líneas por revisar."} Tolerancia ${kgf(c.tol, 3)} kg por línea.</p>
+    <div class="fc-tab">${c.L.sort((a, b) => ({ falta: 0, sobra: 1, sin: 2, ok: 3 }[a.est] - { falta: 0, sobra: 1, sin: 2, ok: 3 }[b.est])).map((l) => `<div class="fc-r e-${l.est}">
+      <div class="fc-rn"><b>${esc(l.desc || alcTx(l.alc))}</b><small>${esc(alcTx(l.alc))} · ${l.n}${l.cajas ? ` de ${l.cajas}` : ""} caja${l.n === 1 ? "" : "s"}${l.cajas && l.n !== l.cajas ? ` <b style="color:#b42318">(${l.n < l.cajas ? "faltan " + (l.cajas - l.n) : "sobran " + (l.n - l.cajas)})</b>` : ""}</small></div>
+      <div class="fc-rk tnum"><span>${kgf(l.g, 3)} / ${kgf(l.kg || 0, 3)}</span><b>${difTx(l.dif)}</b></div>${chipEF(l.est)}</div>`).join("")}</div>
+    ${c.fuera.length ? `<div class="sec" style="color:#b42318">Escaneado fuera de la factura · ${kgf(c.gFuera, 3)} kg</div><div class="fc-tab">${c.fuera.map((e) => `<div class="fc-r e-sobra"><div class="fc-rn"><b>${esc(e.p.nombre)}</b><small>${esc(e.p.marca.n)} · ${e.n} caja${e.n === 1 ? "" : "s"}</small></div><div class="fc-rk tnum"><span>${kgf(e.g, 3)} kg</span></div><span class="pr-bt" style="margin:0;grid-column:1/-1"><button class="ed" data-fadd="${esc(e.p.key)}">+ Agregar a la factura</button></span></div>`).join("")}</div>` : ""}`;
+}
+function hojaCuadre() {
+  const c = calcFactura(); if (!c) return hojaFactura();
+  abrirHoja({ foco: false, color: c.est === "ok" ? "var(--ok-tx)" : c.est === "sobra" ? "var(--rojo)" : "var(--azul)", icono: ic(c.est === "ok" ? "check" : "info"), titulo: "Cuadre con factura", sub: `${c.f.num ? "Factura " + esc(c.f.num) : "Factura sin número"}${c.f.prov ? " · " + esc(c.f.prov) : ""}`,
+    cuerpo: `<div id="fcHoja">${htmlCuadre(c)}</div>`, botones: [{ t: "EDITAR FACTURA", fn: () => hojaFactura() }, { t: "CERRAR", cls: "verde" }] });
+  ligarFuera($("fcHoja"));
+}
+function ligarFuera(r) { if (!r) return; r.querySelectorAll("[data-fadd]").forEach((b) => (b.onclick = () => { FQ = ""; hojaLineaFac("", { alc: { t: "prod", id: b.dataset.fadd } }); })); }
+function pintarFacRes() { const r = $("resumen"); if (!r) return; const c = calcFactura(); if (!c) return;
+  r.insertAdjacentHTML("afterbegin", `<div class="card fc-res"><div class="pr-top"><div><b>Cuadre con factura</b><small>${c.f.num ? "Factura " + esc(c.f.num) : "Sin número"}${c.f.prov ? " · " + esc(c.f.prov) : ""}</small></div><button class="btn" data-fac="abrir">EDITAR</button></div>${htmlCuadre(c)}</div>`);
+  ligarFac(r.querySelector(".fc-res")); ligarFuera(r.querySelector(".fc-res")); }
+function pintarFacTodo() { pintarFacEsc(); if (typeof pintarResumen === "function" && $("v-resumen") && $("v-resumen").classList.contains("on")) pintarResumen(); }
+{ const _p = pintar; pintar = function () { const r = _p.apply(this, arguments); try { pintarFacEsc(); } catch (e) {} return r; }; }
+{ const _r = pintarResumen; pintarResumen = function () { _r.apply(this, arguments); try { pintarFacRes(); } catch (e) {} }; }
+
+/* ---------- aviso al guardar cada caja ---------- */
+{ const _g = hojaGuardada; hojaGuardada = function (reg) { _g.apply(this, arguments); const c = calcFactura(); if (!c || !c.L.length) return;
+  const cu = document.querySelector("#hoja .h-cu"); if (!cu) return;
+  const orden = c.L.map((l, i) => i).sort((a, b) => alcRango(c.L[a].alc) - alcRango(c.L[b].alc)), i = orden.find((k) => enAlc(reg, c.L[k].alc)), l = i !== undefined ? c.L[i] : null;
+  cu.insertAdjacentHTML("beforeend", l ? `<div class="fc-aviso e-${l.est}"><b>${esc(l.desc || alcTx(l.alc))}</b><span class="tnum">${kgf(l.g, 3)} / ${kgf(l.kg, 3)} kg · ${l.est === "ok" ? "✓ cuadra" : l.est === "falta" ? "faltan " + kgf(-l.dif, 3) : "sobran " + kgf(l.dif, 3)}</span><small>Total: ${kgf(c.gT, 3)} / ${kgf(c.gF, 3)} kg</small></div>`
+    : `<div class="fc-aviso e-sobra"><b>⚠ Este producto no está en la factura</b><span>Revise la caja o agréguelo a la factura.</span><small>Total: ${kgf(c.gT, 3)} / ${kgf(c.gF, 3)} kg</small></div>`);
+  if (!l) { try { navigator.vibrate && navigator.vibrate([80, 60, 80]); } catch (e) {} }
+}; }
+
+/* ---------- hoja «CUADRE FACTURA» en el Excel ---------- */
+function hojaFacturaXlsx(NX) {
+  const c = calcFactura(); if (!c || !c.L.length) return null;
+  const cab = ["Línea de factura", "Corresponde a", "Tipo", "Kg facturados", "Kg escaneados", "Diferencia (kg)", "Cajas escaneadas", "Cajas facturadas", "Estado"];
+  const filas = c.L.map((l) => [l.desc || alcTx(l.alc), alcTx(l.alc), FAC_TIPOS[l.alc && l.alc.t] || "", { n: (l.kg || 0) / 1000, s: 2 }, { n: l.g / 1000, s: 2 }, { n: l.dif / 1000, s: l.est === "ok" ? 2 : 17 }, l.n, l.cajas ?? "", EF[l.est][0]]);
+  if (c.fuera.length) { filas.push(["", "", "", "", "", "", "", "", ""]); for (const e of c.fuera) filas.push([{ t: "FUERA DE LA FACTURA", s: 17 }, `${e.p.nombre} · ${e.p.marca.n}`, "", { n: 0, s: 2 }, { n: e.g / 1000, s: 2 }, { n: e.g / 1000, s: 17 }, e.n, "", "Sobra"]); }
+  const total = [{ t: `TOTAL · FACTURA ${c.f.num || "—"}${c.f.prov ? " · " + c.f.prov : ""}`, s: 4 }, "", "", { n: c.gF / 1000, s: 3 }, { n: c.gT / 1000, s: 3 }, { n: c.dif / 1000, s: c.est === "ok" ? 3 : 17 }, c.nT, "", { t: EF[c.est][0], s: 4 }];
+  return hoja(cab, filas, [34, 38, 12, 15, 15, 15, 14, 14, 12], total);
+}
+pintarFacEsc();
 </script>
 </body>
 </html>
