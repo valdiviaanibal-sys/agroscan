@@ -55,8 +55,8 @@ main{padding:var(--g) var(--g) calc(var(--nav) + 26px + env(safe-area-inset-bott
 .card{background:var(--card);border:1px solid var(--linea);border-radius:var(--r);padding:var(--g);margin-bottom:var(--g);box-shadow:0 1px 2px rgba(11,31,58,.04)}
 .card>h2,.t{margin:0 0 10px;font-size:12px;font-weight:800;letter-spacing:.9px;color:var(--sutil);text-transform:uppercase}
 .campo{display:flex;gap:10px;align-items:center}
-input[type=text]{width:100%;height:48px;padding:0 14px;border:1.5px solid var(--linea);border-radius:12px;font:inherit;font-size:16px;background:#fff;color:var(--ink)}
-input[type=text]:focus{border-color:var(--b2);outline:none;box-shadow:0 0 0 4px rgba(76,110,245,.15)}
+input[type=text],input[type=email],.hoja input[type=password],.hoja input[inputmode=numeric]{width:100%;height:48px;padding:0 14px;border:1.5px solid var(--linea);border-radius:12px;font:inherit;font-size:16px;background:#fff;color:var(--ink)}
+input[type=text]:focus,input[type=email]:focus{border-color:var(--b2);outline:none;box-shadow:0 0 0 4px rgba(76,110,245,.15)}
 
 /* ---- visor enmarcado ---- */
 .visor{position:relative;aspect-ratio:4/3;border-radius:var(--r);overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#17406e,#0b1f3a 70%);border:1px solid #0f2a4d;margin-bottom:var(--g)}
@@ -220,7 +220,7 @@ input[type=text]:focus{border-color:var(--b2);outline:none;box-shadow:0 0 0 4px 
 .hoja.dup{animation:sube .28s cubic-bezier(.2,.9,.3,1.1),alerta .5s .25s 2}
 @keyframes alerta{0%,100%{transform:translateX(0)}25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
 .hoja.dup .h-cab{background:repeating-linear-gradient(135deg,#c0392b 0 18px,#a32d21 18px 36px)}
-.hoja input[type=text]{margin-top:8px}
+.hoja input[type=text],.hoja input[type=email]{margin-top:8px}
 
 /* ---- barra inferior ---- */
 .tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,560px);z-index:30;display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border-top:1px solid var(--linea);padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -6px 20px rgba(11,31,58,.08)}
@@ -948,6 +948,25 @@ body.sp-on .tabs,body.sp-on .totales{visibility:hidden}
 .cl-chip{background:var(--azul)!important;color:#fff!important;border:0;font:inherit;font-weight:800;cursor:pointer;min-height:32px;display:inline-flex;align-items:center;gap:4px}.cl-chip .i{width:14px;height:14px}
 /* v37 áreas táctiles: mínimo 42 px en botones secundarios y filtros */
 .ed,.fl{min-height:42px}.cl-chip{min-height:36px}
+
+/* v38 ver/ocultar PIN + respaldo */
+.lg-ptsw{display:flex;align-items:center;justify-content:center;gap:12px;margin:22px 0 8px;position:relative}
+.lg-ptsw .lg-pts{margin:0}
+.lg-pts i.dig{width:auto;min-width:22px;height:30px;border-radius:8px;border:0;background:rgba(255,255,255,.14);color:#fff;font:800 20px/30px ui-monospace,Menlo,monospace;font-style:normal;text-align:center;transform:none}
+.lg-pts.ver{gap:8px}
+.lg-ojo{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.08);color:#e4f4f0;font:700 13px inherit;cursor:pointer}
+.lg-ojo .i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
+.lg-ojo .oj-o,.lg-ojo[aria-pressed="true"] .oj-v{display:none}.lg-ojo[aria-pressed="true"] .oj-o{display:inline-flex;align-items:center;gap:6px}.lg-ojo .oj-v{display:inline-flex;align-items:center;gap:6px}
+.pw-w{position:relative;display:block}
+.pw-w input{padding-right:96px!important}
+.pw-ojo{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:0 10px;border-radius:10px;border:1px solid rgba(127,140,160,.35);background:rgba(127,140,160,.12);color:inherit;font:700 12.5px inherit;cursor:pointer}
+.pw-ojo .i{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2}
+.rp-dest{display:flex;flex-direction:column;gap:10px;margin:14px 0 4px}
+.rp-d{display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px;min-height:64px;border:1.5px solid var(--n100);border-radius:16px;background:#fff;font:inherit;color:inherit;cursor:pointer}
+.rp-d:active{transform:scale(.99)}
+.rp-d b{display:block;font-size:15px}.rp-d small{display:block;font-size:12px;color:var(--sutil);margin-top:2px;line-height:1.35}
+.rp-ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--n100);flex:none}
+.rp-ic .i{width:22px;height:22px}
 </style>
 </head>
 <body>
@@ -2696,9 +2715,11 @@ function teclado(u, { alOk, volver, titulo, modal }) {
   let pin = ""; const max = u.rol === "admin" ? 8 : 8, min = u.rol === "admin" ? 6 : 4;
   LG.innerHTML = `<div class="lg">${modal ? "" : marcaLg()}<div class="${modal ? "lg-caja" : ""}">${titulo ? `<div style="font-size:12px;font-weight:800;letter-spacing:1.2px;color:#9fbde3">${titulo}</div>` : ""}
     <div class="lg-quien"><span class="lg-av" style="${u.rol === "admin" ? "background:var(--azul);color:#fff" : ""}">${esc(iniciales(u.nombre))}</span><span><b style="display:block;font-size:17px">${esc(u.nombre)}</b><small style="font-size:11px;font-weight:800;letter-spacing:1px;color:#9fbde3">${rolTx(u.rol)}</small></span><button id="kVol">${modal ? "Cancelar" : "Cambiar"}</button></div>
-    <div class="lg-pts" id="kPts">${"<i></i>".repeat(min)}</div><div class="lg-msg" id="lgMsg"></div>
+    <div class="lg-ptsw"><div class="lg-pts" id="kPts">${"<i></i>".repeat(min)}</div><button type="button" class="lg-ojo" id="kOjo" aria-pressed="false" aria-label="Mostrar PIN"><span class="oj-v"><svg viewBox="0 0 24 24" class="i"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>Ver</span><span class="oj-o"><svg viewBox="0 0 24 24" class="i"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>Ocultar</span></button></div><div class="lg-msg" id="lgMsg"></div>
     <div class="lg-pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => `<button data-k="${d}">${d}</button>`).join("")}<button class="k-x" data-k="x" aria-label="Borrar">BORRAR</button><button data-k="0">0</button><button class="k-ok" data-k="ok">ENTRAR</button></div></div>${modal ? "" : pieLg}</div>`;
-  const pts = () => { const n = Math.max(min, pin.length); $("kPts").innerHTML = Array.from({ length: n }, (_, i) => `<i class="${i < pin.length ? "on" : ""}"></i>`).join(""); };
+  let verPin = false;
+  const pts = () => { const n = Math.max(min, pin.length); $("kPts").classList.toggle("ver", verPin); $("kPts").innerHTML = Array.from({ length: n }, (_, i) => verPin && i < pin.length ? `<i class="on dig">${pin[i]}</i>` : `<i class="${i < pin.length ? "on" : ""}"></i>`).join(""); };
+  $("kOjo").onclick = () => { verPin = !verPin; $("kOjo").setAttribute("aria-pressed", verPin); $("kOjo").setAttribute("aria-label", verPin ? "Ocultar PIN" : "Mostrar PIN"); pts(); if (verPin) { clearTimeout(window.__ojoT); window.__ojoT = setTimeout(() => { if (verPin && $("kOjo")) $("kOjo").click(); }, 15000); } };
   const probar = async () => {
     if (pin.length < min) return ($("lgMsg").textContent = `El PIN tiene al menos ${min} dígitos.`);
     $("lgMsg").textContent = "Verificando…"; const r = await verificar(u, pin);
@@ -3188,8 +3209,8 @@ async function crearRespaldo(modo, conFotos) {
   RP = { t: r.creado, n: r.resumen.cajas, kb: Math.round(blob.size / 1024), por: r.por }; try { localStorage.setItem(LSRP, JSON.stringify(RP)); } catch (e) {}
   auditar("respaldo", `Creó un respaldo (${r.resumen.cajas} cajas${conFotos ? `, ${r.resumen.fotos} fotos` : ""}, ${RP.kb} KB)`);
   let compartido = false;
-  if (modo === "compartir") { try { const f = new File([blob], nom, { type: "application/json" }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: "Respaldo AGROSCAN", text: `Respaldo AGROSCAN · ${r.resumen.cajas} cajas · ${fFecha(r.creado.slice(0, 10))}` }); compartido = true; } } catch (e) { if (e && e.name === "AbortError") compartido = true; } }
-  if (!compartido) descargar(blob, nom);
+  if (modo !== "descargar") { try { const f = new File([blob], nom, { type: "application/json" }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: modo === "correo" ? `Respaldo AGROSCAN ${fFecha(r.creado.slice(0, 10))}` : "Respaldo AGROSCAN", text: `Respaldo AGROSCAN · ${r.resumen.cajas} cajas · ${kgf(r.resumen.kg * 1000, 1)} kg · ${fFecha(r.creado.slice(0, 10))}. Para recuperarlo: AGROSCAN › Respaldo › Restaurar desde archivo.` }); compartido = true; } } catch (e) { if (e && e.name === "AbortError") compartido = true; } }
+  if (!compartido) { descargar(blob, nom); if (modo === "correo") setTimeout(() => abrirCorreoResp(nom, r), 600); if (modo === "drive") setTimeout(() => mostrar("info", "ARCHIVO DESCARGADO", `<p>Este navegador no permite enviar directo a Drive. El archivo <b>${esc(nom)}</b> quedó en <b>Descargas</b>: ábralo desde la app Google Drive con «+ › Subir».</p>`), 600); return; }
   cerrarHoja(); pintarResp();
   mostrar("ok", "RESPALDO LISTO", `<p><b>${esc(nom)}</b><br>${r.resumen.cajas} cajas · ${kgf(r.resumen.kg * 1000, 1)} kg · ${RP.kb} KB${conFotos ? ` · ${r.resumen.fotos} fotos` : ""}</p><p class="nota">Guárdelo fuera del teléfono (correo, Drive o WhatsApp). Los PIN no se incluyen.</p>`);
 }
@@ -3440,8 +3461,9 @@ $("btnCaptura").onclick = async () => {
 
 
 /* ================================================================ VERSIÓN, NOVEDADES Y DERECHOS */
-const APP = { v: "37", fecha: "2026-12-21", titular: "Aníbal Valdivia", sitio: "avaldiviai.cl" };
+const APP = { v: "38", fecha: "2026-12-21", titular: "Aníbal Valdivia", sitio: "avaldiviai.cl" };
 const NOVEDADES = [
+  ["38", "2026-12-21", ["Botón «Ver / Ocultar» en el PIN de ingreso (se oculta solo a los 15 segundos) y en todos los campos de PIN.", "Respaldo: «Guardar en Google Drive» y «Enviar por correo», con correo opcional guardado para los respaldos."]],
   ["37", "2026-12-21", ["Auditoría de seguridad: nombres de marcas, productos y proveedores ya no pueden inyectar código en la pantalla.", "Excel: conteos exactos por marca y producto sin límite de 1.000 filas, sin errores con nombres que llevan & < > o * y con columnas más allá de la Z.", "Respaldo al combinar: ya no se pierden las líneas ni los vencimientos del respaldo.", "Código de configuración: ahora lleva líneas, clasificaciones y productos en espera.", "«Vaciar prueba» descarga antes un respaldo completo; la sesión vence a las 12 horas."]],
   ["36", "2026-12-21", ["Corrección: las cajas sin código de 41 dígitos (otros proveedores) seguían como «Producto sin clasificar» aunque se clasificaran. Ahora cada producto se reconoce por su GTIN o código y se puede clasificar; si la caja no trae código de producto, se clasifica esa caja."]],
   ["35", "2026-12-21", ["Clasificar «Otro producto»: entre al producto (desde Productos, Resumen o la ficha de la caja) y elija su nombre, marca y línea.", "Botón CLASIFICAR para recorrer todos los pendientes uno tras otro.", "Una marca puede tener productos con códigos de series distintas."]],
@@ -4059,6 +4081,47 @@ function revisarSesion() {
 }
 revisarSesion(); setInterval(revisarSesion, 5 * 60000);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") revisarSesion(); });
+
+/* ================================================================ v38 · VER/OCULTAR PIN + RESPALDO A DRIVE O CORREO
+   - Botón «Ver / Ocultar» en el teclado del PIN (se oculta solo a los 15 s) y en todos los campos de PIN de la app.
+   - Respaldo: GUARDAR EN GOOGLE DRIVE y ENVIAR POR CORREO (usa el menú «Compartir» del teléfono).
+     Si el navegador no lo permite, descarga el archivo y abre el correo con asunto y texto listos. */
+const OJO_SVG = '<svg viewBox="0 0 24 24" class="i"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+function ponerOjos(raiz) {
+  (raiz || document).querySelectorAll('input[type="password"]:not([data-ojo])').forEach((inp) => {
+    inp.dataset.ojo = 1; const w = document.createElement("span"); w.className = "pw-w"; inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+    const b = document.createElement("button"); b.type = "button"; b.className = "pw-ojo"; b.setAttribute("aria-label", "Mostrar PIN"); b.setAttribute("aria-pressed", "false"); b.innerHTML = OJO_SVG + "<span>Ver</span>";
+    b.onclick = () => { const ver = inp.type === "password"; inp.type = ver ? "text" : "password"; b.setAttribute("aria-pressed", ver); b.setAttribute("aria-label", ver ? "Ocultar PIN" : "Mostrar PIN"); b.querySelector("span").textContent = ver ? "Ocultar" : "Ver"; inp.focus(); };
+    w.appendChild(b);
+  });
+}
+new MutationObserver(() => ponerOjos()).observe(document.body, { childList: true, subtree: true }); ponerOjos();
+
+const LSCO = "agroscan.prueba.correo.v1";
+function abrirCorreoResp(nom, r) {
+  const para = localStorage.getItem(LSCO) || "", asunto = `Respaldo AGROSCAN ${fFecha(r.creado.slice(0, 10))}`;
+  const cuerpo = `Respaldo de AGROSCAN\n${r.resumen.cajas} cajas · ${kgf(r.resumen.kg * 1000, 1)} kg\nArchivo: ${nom}\n\nADJUNTE el archivo desde Descargas antes de enviar.\nPara recuperarlo: AGROSCAN › Respaldo › Restaurar desde archivo.`;
+  mostrar("info", "ADJUNTE EL ARCHIVO", `<p>El archivo <b>${esc(nom)}</b> quedó en <b>Descargas</b>. Se abrirá su correo con el asunto listo: toque el clip y adjúntelo.</p>`);
+  setTimeout(() => { location.href = `mailto:${encodeURIComponent(para)}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo)}`; }, 900);
+}
+hojaRespaldo = function () {
+  const fotos = datos.lecturas.filter((x) => x.foto).length, para = localStorage.getItem(LSCO) || "";
+  const puede = !!(navigator.canShare && (() => { try { return navigator.canShare({ files: [new File(["x"], "x.json", { type: "application/json" })] }); } catch (e) { return false; } })());
+  abrirHoja({ foco: false, color: "var(--ac)", icono: ICS, titulo: "Respaldo", sub: RP.t ? `Último: ${fmtHora(RP.t)} · ${RP.n} cajas${RP.kb ? ` · ${RP.kb} KB` : ""}` : "Aún no hay respaldos",
+    cuerpo: `<div class="rp-k"><div><small>CAJAS</small><b>${datos.lecturas.length}</b></div><div><small>PRODUCTOS</small><b>${Object.keys(catalogo).length}</b></div><div><small>PROVEEDORES</small><b>${Object.keys(PROVS).length}</b></div><div><small>USUARIOS</small><b>${usuarios.length}</b></div></div>
+      ${fotos ? `<label class="v-sw" style="margin-top:12px"><input type="checkbox" id="rpF"><span>Incluir las ${fotos} fotos de etiquetas <small style="display:block;color:var(--sutil)">Archivo más pesado. Para correo, mejor sin fotos.</small></span></label>` : ""}
+      <div class="rp-dest">
+        <button type="button" class="rp-d" data-rpd="drive"><span class="rp-ic" style="background:#e8f0fe;color:#1a73e8"><svg viewBox="0 0 24 24" class="i"><path d="M8 3h8l6 10-4 7H6l-4-7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 3l6 10M16 3l-6 10M2 13h20" fill="none" stroke="currentColor" stroke-width="2"/></svg></span><span><b>Guardar en Google Drive</b><small>${puede ? "En la lista que aparece, elija «Drive» y la carpeta." : "Se descarga y lo sube desde la app Drive."}</small></span></button>
+        <button type="button" class="rp-d" data-rpd="correo"><span class="rp-ic" style="background:#fce8e6;color:#c5221f"><svg viewBox="0 0 24 24" class="i"><rect x="2" y="4" width="20" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2 6l10 7 10-7" fill="none" stroke="currentColor" stroke-width="2"/></svg></span><span><b>Enviar por correo</b><small>${puede ? "Elija Gmail u Outlook; el archivo va adjunto." : "Se descarga y se abre el correo para adjuntarlo."}</small></span></button>
+        <button type="button" class="rp-d" data-rpd="descargar"><span class="rp-ic"><svg viewBox="0 0 24 24" class="i"><path d="M12 3v12M7 10l5 5 5-5M4 21h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span><b>Descargar al teléfono</b><small>Queda en la carpeta Descargas.</small></span></button>
+      </div>
+      <label class="campo"><span>Correo para respaldos <em style="font-weight:500;color:var(--sutil)">(opcional)</em></span><input type="email" id="rpCo" inputmode="email" autocomplete="email" value="${esc(para)}" placeholder="nombre@empresa.cl"></label>
+      <p class="nota">Incluye cajas, verificaciones, correcciones, registro de cambios, catálogo, marcas, líneas, logos, proveedores, vencimientos y usuarios. <b>Los PIN nunca se incluyen.</b> Para recuperar un respaldo guardado en Drive o en el correo, use «Restaurar desde archivo» y elíjalo desde Drive o Descargas.</p>`,
+    botones: [{ t: "RESTAURAR DESDE ARCHIVO", fn: () => pedirAdmin("Restaurar respaldo", elegirRespaldo) }, { t: "CERRAR" }] });
+  $("rpCo").onchange = () => { const v = $("rpCo").value.trim(); if (v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { $("rpCo").setCustomValidity("Correo no válido"); $("rpCo").reportValidity(); return; } $("rpCo").setCustomValidity(""); try { v ? localStorage.setItem(LSCO, v) : localStorage.removeItem(LSCO); } catch (e) {} };
+  document.querySelectorAll("[data-rpd]").forEach((b) => (b.onclick = () => { $("rpCo").onchange(); crearRespaldo(b.dataset.rpd, $("rpF") && $("rpF").checked); }));
+};
+if (typeof pintarResp === "function") pintarResp();
 </script>
 </body>
 </html>
