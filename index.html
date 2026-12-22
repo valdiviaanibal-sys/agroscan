@@ -1015,6 +1015,40 @@ body.sp-on .tabs,body.sp-on .totales{visibility:hidden}
 .fc-aviso b{font-size:14.5px}.fc-aviso span{font-size:16px;font-weight:800}.fc-aviso small{font-size:12px;color:var(--sutil)}
 .fc-aviso.e-ok{border-left-color:#12b76a;background:#ecfdf3}.fc-aviso.e-falta{border-left-color:#f79009;background:#fffaeb}.fc-aviso.e-sobra{border-left-color:#f04438;background:#fef3f2}
 .fc-bar.b-sobra i{background:linear-gradient(90deg,#d92d20,#f97066)}.fc-bar.b-ok i{background:linear-gradient(90deg,#039855,#32d583)}
+
+/* v41 resumen minimizable + cuadre responsivo */
+.rs-card{position:relative}
+.rs-bar{display:flex;align-items:center;gap:10px;width:calc(100% + 0px);margin:-4px 0 12px;padding:4px 0 10px;background:none;border:0;border-bottom:1px solid var(--n100);font:inherit;color:inherit;text-align:left;cursor:pointer;min-height:48px}
+.rs-em{width:46px;height:32px;display:grid;place-items:center;flex:none}.rs-em img{max-width:100%;max-height:100%}
+.rs-tx{flex:1;min-width:0}.rs-tx small{display:block;font-size:10.5px;font-weight:800;letter-spacing:1.1px;color:var(--sutil)}
+.rs-tx b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:17px;font-weight:800;line-height:1.2;overflow:hidden;word-break:break-word}
+.rs-res{display:none;margin-top:5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;font-weight:800;padding:5px 9px;border-radius:999px;background:var(--n100);color:var(--ink,#0b1526)}
+.rs-res.e-ok{background:#ecfdf3;color:#05603a}.rs-res.e-falta,.rs-res.e-revisar{background:#fffaeb;color:#93370d}.rs-res.e-sobra{background:#fef3f2;color:#b42318}
+.rs-chev{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--n100);flex:none;transition:transform .25s var(--ease,ease)}
+.rs-chev .i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4}
+.rs-card:not(.rs-min) .rs-chev{transform:rotate(180deg)}
+.rs-card.rs-min>*:not(.rs-bar){display:none!important}
+.rs-card.rs-min{padding-bottom:6px}.rs-card.rs-min .rs-bar{margin-bottom:0;border-bottom:0;padding-bottom:4px}
+.rs-card.rs-min .rs-res{display:inline-block}
+/* filtros en una fila deslizable (Resumen y Cajas) */
+.fbar .filtros{display:flex;flex-wrap:nowrap!important;overflow-x:auto;gap:8px;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:2px 16px 6px 2px;margin-right:-16px;scroll-snap-type:x proximity}.fbar .filtros::-webkit-scrollbar{display:none}.fbar .filtros>.fl{flex:none;scroll-snap-align:start}
+.rs-h2{display:none}
+.mk.rs-card .mk-cab b,.mk.rs-card .mk-cab .em{display:none}.mk.rs-card .mk-cab{margin-bottom:6px}
+.rs-tool{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:4px 0 12px;font-size:12.5px;font-weight:700;color:var(--sutil)}
+.rs-tool>div{display:flex;gap:6px}.rs-tool .ed{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--linea);background:#fff;font:700 12.5px inherit;color:inherit;cursor:pointer}.rs-tool .ed:disabled{opacity:.45}
+.fc-rh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.fc-rh b{display:block;font-size:16px}.fc-rh small{display:block;font-size:12px;color:var(--sutil)}
+.fc-rh .ed{flex:none;display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--linea);background:#fff;font:700 13px inherit;color:inherit;cursor:pointer}
+.fc-res .fc-rh>div b{display:none}
+.fc-tot{grid-template-columns:1fr 1fr}
+.fc-tot>div{min-width:0}.fc-tot small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fc-tot b{white-space:nowrap;font-size:clamp(15px,5vw,20px);overflow:hidden;text-overflow:ellipsis}
+.fc-tot .fc-dif{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px}.fc-tot .fc-dif small{flex-basis:100%}
+.fc-tot .fc-dif b{font-size:clamp(24px,8vw,32px)}.fc-tot .fc-dif b span{font-size:14px;color:var(--sutil)}
+.fc-vac{display:flex;flex-direction:column;gap:8px;padding:4px 0}.fc-vac>b{font-size:15.5px}.fc-vac>span{font-size:13.5px;color:var(--sutil);line-height:1.45}
+.fc-vk{border:1.5px solid var(--n100);border-radius:14px;padding:10px 12px}.fc-vk small{display:block;font-size:10.5px;font-weight:800;letter-spacing:.8px;color:var(--sutil)}.fc-vk b{display:block;font-size:24px;font-weight:800}.fc-vk em{font-style:normal;font-size:12.5px;color:var(--sutil)}
+.fc-vac .btn{min-height:48px}
+@media (max-width:480px){.prod .nums{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media (max-width:400px){.cmp .em{width:42px!important;height:30px!important}.cmp{gap:8px!important;padding-left:10px!important;padding-right:10px!important}.cmp .cm b{word-break:normal;overflow-wrap:anywhere;font-size:14px}}
 </style>
 </head>
 <body>
@@ -3511,8 +3545,9 @@ $("btnCaptura").onclick = async () => {
 
 
 /* ================================================================ VERSIÓN, NOVEDADES Y DERECHOS */
-const APP = { v: "40", fecha: "2026-12-21", titular: "Aníbal Valdivia", sitio: "avaldiviai.cl" };
+const APP = { v: "41", fecha: "2026-12-21", titular: "Aníbal Valdivia", sitio: "avaldiviai.cl" };
 const NOVEDADES = [
+  ["41", "2026-12-21", ["Resumen: cada sección se puede minimizar a una fila con su título y su total, y se recuerda. Botones «Contraer todo» y «Expandir todo».", "Cuadre con factura más claro en teléfonos con letra grande: la diferencia destacada arriba y sin números cortados.", "Factura sin líneas: ya no muestra todas las cajas como «fuera de la factura»."]],
   ["40", "2026-12-21", ["Cuadre con factura: cargue las líneas de la factura (producto, línea o marca y kilos) y, escaneando en cualquier orden, vea cuánto falta o sobra por línea y en total.", "Pegar líneas copiadas del correo o Excel: la app propone a qué producto corresponde cada una.", "Al guardar cada caja muestra el avance de su línea y avisa si el producto no está en la factura.", "Nueva hoja «CUADRE FACTURA» en el Excel."]],
   ["39", "2026-12-21", ["«¿No reconoce su PIN? Ver diagnóstico» en el ingreso: muestra navegador, usuarios de este teléfono, bloqueos y nombres repetidos, sin revelar los PIN.", "La lista de usuarios muestra el último ingreso y avisa si hay dos con el mismo nombre."]],
   ["38", "2026-12-21", ["Botón «Ver / Ocultar» en el PIN de ingreso (se oculta solo a los 15 segundos) y en todos los campos de PIN.", "Respaldo: «Guardar en Google Drive» y «Enviar por correo», con correo opcional guardado para los respaldos."]],
@@ -4222,6 +4257,7 @@ if (document.body.classList.contains("bloq") && !U && usuarios.some((u) => u.act
    y kilos facturados) y, escaneando en CUALQUIER orden, la app va sumando y muestra cuánto falta o sobra en cada línea y en total.
    Regla de asignación (sin contar dos veces): cada caja va a la línea más específica que la incluye: producto → línea → marca.
    Las cajas que no calzan con ninguna línea quedan en «Escaneado fuera de la factura». */
+let FUERA_TODOS = false;
 const FAC_TIPOS = { prod: "Producto", linea: "Línea", marca: "Marca" };
 const facDe = () => datos.factura || null;
 function facNueva() { return { num: "", prov: "", fecha: hoyISO(), tol: 10, lineas: [], t: ahoraISO(), por: U ? U.nombre : "" }; }
@@ -4267,6 +4303,7 @@ const difTx = (d) => (d === 0 ? "0,000" : (d > 0 ? "+" : "−") + kgf(Math.abs(d
 function cardFactura() {
   const c = calcFactura();
   if (!c) return `<div class="fc-card vacia"><div><b>Cuadre con factura</b><small>Cargue los kilos de la factura y vea, mientras escanea, cuánto falta por producto.</small></div><button class="btn verde" data-fac="abrir">+ CARGAR FACTURA</button></div>`;
+  if (!c.L.length) return `<div class="fc-card vacia"><div><b>Factura ${esc(c.f.num || "sin número")} · sin líneas</b><small>Escaneado: ${kgf(c.gT, 3)} kg en ${c.nT} caja${c.nT === 1 ? "" : "s"}. Agregue las líneas con sus kilos para cuadrar.</small></div><button class="btn verde" data-fac="abrir">+ AGREGAR LÍNEAS</button></div>`;
   const falta = c.L.filter((l) => l.est === "falta").sort((a, b) => a.dif - b.dif).slice(0, 3);
   return `<div class="fc-card est-${c.est}" role="region" aria-label="Cuadre con factura">
     <div class="fc-top"><div><small>FACTURA ${esc(c.f.num || "—")}${c.f.prov ? " · " + esc(c.f.prov) : ""}</small><b class="tnum">${kgf(c.gT, 3)} <span>/ ${kgf(c.gF, 3)} kg</span></b></div>${chipEF(c.est === "vacia" ? "vacia" : c.est, c.est === "falta" ? `Faltan ${kgf(-c.dif, 3)} kg` : c.est === "sobra" ? `Sobran ${kgf(c.dif, 3)} kg` : null)}</div>
@@ -4371,23 +4408,26 @@ function hojaPegarFac(txt = "", prev = null) {
 /* ---------- hoja y panel: cuadre ---------- */
 function htmlCuadre(c) {
   if (!c) return "";
-  return `<div class="fc-tot"><div><small>FACTURADO</small><b class="tnum">${kgf(c.gF, 3)}</b></div><div><small>ESCANEADO</small><b class="tnum">${kgf(c.gT, 3)}</b></div><div class="d-${c.est}"><small>DIFERENCIA</small><b class="tnum">${difTx(c.dif)}</b></div></div>
+  if (!c.L.length) return `<div class="fc-vac"><b>La factura aún no tiene líneas</b><span>Agregue cada producto (o línea/marca) con sus kilos facturados y la app irá cuadrando.</span>
+    <div class="fc-vk"><small>ESCANEADO HASTA AHORA</small><b class="tnum">${kgf(c.gT, 3)} kg</b><em>${c.nT} caja${c.nT === 1 ? "" : "s"} · ${c.fuera.length} producto${c.fuera.length === 1 ? "" : "s"}</em></div>
+    <button class="btn verde" data-fac="abrir">+ AGREGAR LÍNEAS</button></div>`;
+  return `<div class="fc-tot"><div class="fc-dif d-${c.est}"><small>DIFERENCIA</small><b class="tnum">${difTx(c.dif)} <span>kg</span></b>${chipEF(c.est)}</div><div><small>FACTURADO</small><b class="tnum">${kgf(c.gF, 3)}</b></div><div><small>ESCANEADO</small><b class="tnum">${kgf(c.gT, 3)}</b></div></div>
     <div class="fc-bar big b-${c.est}"><i style="width:${Math.min(100, c.pct).toFixed(1)}%"></i></div>
     <p class="nota" style="margin-top:6px">${c.est === "ok" ? "✓ <b>La recepción cuadra con la factura.</b>" : c.est === "falta" ? `Faltan <b>${kgf(-c.dif, 3)} kg</b> por escanear.` : c.est === "sobra" ? `Hay <b>${kgf(c.dif, 3)} kg</b> más de lo facturado.` : c.est === "vacia" ? "Agregue líneas a la factura." : "El total calza, pero hay líneas por revisar."} Tolerancia ${kgf(c.tol, 3)} kg por línea.</p>
     <div class="fc-tab">${c.L.sort((a, b) => ({ falta: 0, sobra: 1, sin: 2, ok: 3 }[a.est] - { falta: 0, sobra: 1, sin: 2, ok: 3 }[b.est])).map((l) => `<div class="fc-r e-${l.est}">
       <div class="fc-rn"><b>${esc(l.desc || alcTx(l.alc))}</b><small>${esc(alcTx(l.alc))} · ${l.n}${l.cajas ? ` de ${l.cajas}` : ""} caja${l.n === 1 ? "" : "s"}${l.cajas && l.n !== l.cajas ? ` <b style="color:#b42318">(${l.n < l.cajas ? "faltan " + (l.cajas - l.n) : "sobran " + (l.n - l.cajas)})</b>` : ""}</small></div>
       <div class="fc-rk tnum"><span>${kgf(l.g, 3)} / ${kgf(l.kg || 0, 3)}</span><b>${difTx(l.dif)}</b></div>${chipEF(l.est)}</div>`).join("")}</div>
-    ${c.fuera.length ? `<div class="sec" style="color:#b42318">Escaneado fuera de la factura · ${kgf(c.gFuera, 3)} kg</div><div class="fc-tab">${c.fuera.map((e) => `<div class="fc-r e-sobra"><div class="fc-rn"><b>${esc(e.p.nombre)}</b><small>${esc(e.p.marca.n)} · ${e.n} caja${e.n === 1 ? "" : "s"}</small></div><div class="fc-rk tnum"><span>${kgf(e.g, 3)} kg</span></div><span class="pr-bt" style="margin:0;grid-column:1/-1"><button class="ed" data-fadd="${esc(e.p.key)}">+ Agregar a la factura</button></span></div>`).join("")}</div>` : ""}`;
+    ${c.fuera.length ? `<div class="sec" style="color:#b42318">Escaneado fuera de la factura · ${kgf(c.gFuera, 3)} kg</div><div class="fc-tab">${c.fuera.slice(0, FUERA_TODOS ? 999 : 5).map((e) => `<div class="fc-r e-sobra"><div class="fc-rn"><b>${esc(e.p.nombre)}</b><small>${esc(e.p.marca.n)} · ${e.n} caja${e.n === 1 ? "" : "s"}</small></div><div class="fc-rk tnum"><span>${kgf(e.g, 3)} kg</span></div><span class="pr-bt" style="margin:0;grid-column:1/-1"><button class="ed" data-fadd="${esc(e.p.key)}">+ Agregar a la factura</button></span></div>`).join("")}</div>${c.fuera.length > 5 && !FUERA_TODOS ? `<button class="btn" data-fver style="width:100%;margin-top:8px">VER LOS ${c.fuera.length} PRODUCTOS</button>` : ""}` : ""}`;
 }
 function hojaCuadre() {
   const c = calcFactura(); if (!c) return hojaFactura();
   abrirHoja({ foco: false, color: c.est === "ok" ? "var(--ok-tx)" : c.est === "sobra" ? "var(--rojo)" : "var(--azul)", icono: ic(c.est === "ok" ? "check" : "info"), titulo: "Cuadre con factura", sub: `${c.f.num ? "Factura " + esc(c.f.num) : "Factura sin número"}${c.f.prov ? " · " + esc(c.f.prov) : ""}`,
     cuerpo: `<div id="fcHoja">${htmlCuadre(c)}</div>`, botones: [{ t: "EDITAR FACTURA", fn: () => hojaFactura() }, { t: "CERRAR", cls: "verde" }] });
-  ligarFuera($("fcHoja"));
+  ligarFuera($("fcHoja")); ligarFac($("fcHoja"));
 }
-function ligarFuera(r) { if (!r) return; r.querySelectorAll("[data-fadd]").forEach((b) => (b.onclick = () => { FQ = ""; hojaLineaFac("", { alc: { t: "prod", id: b.dataset.fadd } }); })); }
+function ligarFuera(r) { if (!r) return; r.querySelectorAll("[data-fver]").forEach((b) => (b.onclick = () => { FUERA_TODOS = true; pintarFacTodo(); if ($("fcHoja")) { $("fcHoja").innerHTML = htmlCuadre(calcFactura()); ligarFuera($("fcHoja")); ligarFac($("fcHoja")); } })); r.querySelectorAll("[data-fadd]").forEach((b) => (b.onclick = () => { FQ = ""; hojaLineaFac("", { alc: { t: "prod", id: b.dataset.fadd } }); })); }
 function pintarFacRes() { const r = $("resumen"); if (!r) return; const c = calcFactura(); if (!c) return;
-  r.insertAdjacentHTML("afterbegin", `<div class="card fc-res"><div class="pr-top"><div><b>Cuadre con factura</b><small>${c.f.num ? "Factura " + esc(c.f.num) : "Sin número"}${c.f.prov ? " · " + esc(c.f.prov) : ""}</small></div><button class="btn" data-fac="abrir">EDITAR</button></div>${htmlCuadre(c)}</div>`);
+  r.insertAdjacentHTML("afterbegin", `<div class="card fc-res"><div class="fc-rh"><div><b>Cuadre con factura</b><small>${c.f.num ? "N° " + esc(c.f.num) : "Sin número"}${c.f.prov ? " · " + esc(c.f.prov) : ""} · ${c.L.length} línea${c.L.length === 1 ? "" : "s"}</small></div><button class="ed" data-fac="abrir">${ic("edit")}Editar</button></div>${htmlCuadre(c)}</div>`);
   ligarFac(r.querySelector(".fc-res")); ligarFuera(r.querySelector(".fc-res")); }
 function pintarFacTodo() { pintarFacEsc(); if (typeof pintarResumen === "function" && $("v-resumen") && $("v-resumen").classList.contains("on")) pintarResumen(); }
 { const _p = pintar; pintar = function () { const r = _p.apply(this, arguments); try { pintarFacEsc(); } catch (e) {} return r; }; }
@@ -4412,6 +4452,48 @@ function hojaFacturaXlsx(NX) {
   return hoja(cab, filas, [34, 38, 12, 15, 15, 15, 14, 14, 12], total);
 }
 pintarFacEsc();
+
+/* ================================================================ v41 · RESUMEN CON SECCIONES MINIMIZABLES
+   Cada tarjeta del Resumen (cuadre, totales, distribución, proveedores, cada marca, pesos) se puede minimizar a una fila
+   con su título y su total. El estado se recuerda en el teléfono. Barra «Contraer todo / Expandir todo». */
+const LSRM = "agroscan.prueba.resmin.v1";
+let RMIN = {}; try { RMIN = JSON.parse(localStorage.getItem(LSRM) || "{}"); } catch (e) {}
+const gRmin = () => { try { localStorage.setItem(LSRM, JSON.stringify(RMIN)); } catch (e) {} };
+const CHEV = '<svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
+function infoSeccion(card) {
+  const t = (s) => (card.querySelector(s) || {}).textContent?.trim() || "";
+  if (card.classList.contains("fc-res")) { const c = calcFactura(); return { tipo: "CUADRE", tit: "Cuadre con factura", res: c ? (c.L.length ? `${difTx(c.dif)} kg · ${EF[c.est][0]}` : "Sin líneas") : "", est: c ? c.est : "" }; }
+  if (card.classList.contains("mk")) return { tipo: "MARCA", tit: t(".mk-cab b"), res: t(".mk-tot b"), em: card.querySelector(".mk-cab .em")?.innerHTML || "" };
+  if (card.classList.contains("prov2")) { const b = card.querySelector("b"); return { tipo: "PROVEEDOR", tit: t(".pv2-n, .pvh b") || (b ? b.textContent.trim() : "Proveedor"), res: [...card.querySelectorAll(".pv2-k b, .pvk b")].slice(0, 2).map((x) => x.textContent.trim()).join(" · ") }; }
+  const h = card.querySelector("h2"); return { tipo: "", tit: h ? h.textContent.trim() : t("b") || "Sección", res: t(".cmp-tot b") || "", h2: !!h };
+}
+function seccionesResumen() {
+  const r = $("resumen"); if (!r) return;
+  const cards = [...r.children].filter((x) => x.classList.contains("card")); if (!cards.length) return;
+  cards.forEach((card, i) => {
+    if (card.querySelector(":scope > .rs-bar")) return;
+    const s = infoSeccion(card), k = normT((s.tipo || "") + " " + s.tit) || "s" + i;
+    card.dataset.rk = k; card.classList.add("rs-card");
+    if (s.h2) card.querySelector("h2").classList.add("rs-h2");
+    card.insertAdjacentHTML("afterbegin", `<button type="button" class="rs-bar" aria-expanded="${!RMIN[k]}" aria-label="${RMIN[k] ? "Mostrar" : "Minimizar"} ${esc(s.tit)}">
+      ${s.em ? `<span class="rs-em">${s.em}</span>` : ""}<span class="rs-tx"><small>${esc(s.tipo || "SECCIÓN")}</small><b>${esc(s.tit)}</b>${s.res ? `<span class="rs-res tnum ${s.est ? "e-" + s.est : ""}">${esc(s.res)}</span>` : ""}</span><span class="rs-chev">${CHEV}</span></button>`);
+    card.classList.toggle("rs-min", !!RMIN[k]);
+    card.querySelector(":scope > .rs-bar").onclick = () => { RMIN[k] = !RMIN[k]; if (!RMIN[k]) delete RMIN[k]; gRmin(); card.classList.toggle("rs-min", !!RMIN[k]);
+      const b = card.querySelector(":scope > .rs-bar"); b.setAttribute("aria-expanded", !RMIN[k]); b.setAttribute("aria-label", `${RMIN[k] ? "Mostrar" : "Minimizar"} ${s.tit}`); barraSecc(); };
+  });
+  barraSecc();
+}
+function barraSecc() {
+  const r = $("resumen"); if (!r) return; const cards = [...r.querySelectorAll(":scope > .rs-card")]; if (!cards.length) return;
+  const nMin = cards.filter((c) => c.classList.contains("rs-min")).length;
+  let bar = r.querySelector(":scope > .rs-tool");
+  if (!bar) { cards[0].insertAdjacentHTML("beforebegin", `<div class="rs-tool"><span id="rsCnt"></span><div><button type="button" class="ed" id="rsMin">Contraer todo</button><button type="button" class="ed" id="rsMax">Expandir todo</button></div></div>`); bar = r.querySelector(":scope > .rs-tool");
+    $("rsMin").onclick = () => { cards.forEach((c) => (RMIN[c.dataset.rk] = true)); gRmin(); pintarResumen(); };
+    $("rsMax").onclick = () => { cards.forEach((c) => delete RMIN[c.dataset.rk]); gRmin(); pintarResumen(); }; }
+  $("rsCnt").textContent = `${cards.length} secciones${nMin ? ` · ${nMin} minimizada${nMin === 1 ? "" : "s"}` : ""}`;
+  $("rsMin").disabled = nMin === cards.length; $("rsMax").disabled = !nMin;
+}
+{ const _r = pintarResumen; pintarResumen = function () { _r.apply(this, arguments); try { seccionesResumen(); } catch (e) { console.warn(e); } }; }
 </script>
 </body>
 </html>
