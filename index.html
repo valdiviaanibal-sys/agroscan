@@ -967,6 +967,8 @@ body.sp-on .tabs,body.sp-on .totales{visibility:hidden}
 .rp-d b{display:block;font-size:15px}.rp-d small{display:block;font-size:12px;color:var(--sutil);margin-top:2px;line-height:1.35}
 .rp-ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--n100);flex:none}
 .rp-ic .i{width:22px;height:22px}
+.lg-ux{display:block;font-weight:600;font-size:11.5px;letter-spacing:0;text-transform:none;color:#9fbde3;margin-top:3px}.lg-ux b{font-weight:700}
+.lg-cja li{margin:4px 0}.lg-cja small{color:#bfe0d9}
 </style>
 </head>
 <body>
@@ -3461,8 +3463,9 @@ $("btnCaptura").onclick = async () => {
 
 
 /* ================================================================ VERSIÓN, NOVEDADES Y DERECHOS */
-const APP = { v: "38", fecha: "2026-12-21", titular: "Aníbal Valdivia", sitio: "avaldiviai.cl" };
+const APP = { v: "39", fecha: "2026-12-21", titular: "Aníbal Valdivia", sitio: "avaldiviai.cl" };
 const NOVEDADES = [
+  ["39", "2026-12-21", ["«¿No reconoce su PIN? Ver diagnóstico» en el ingreso: muestra navegador, usuarios de este teléfono, bloqueos y nombres repetidos, sin revelar los PIN.", "La lista de usuarios muestra el último ingreso y avisa si hay dos con el mismo nombre."]],
   ["38", "2026-12-21", ["Botón «Ver / Ocultar» en el PIN de ingreso (se oculta solo a los 15 segundos) y en todos los campos de PIN.", "Respaldo: «Guardar en Google Drive» y «Enviar por correo», con correo opcional guardado para los respaldos."]],
   ["37", "2026-12-21", ["Auditoría de seguridad: nombres de marcas, productos y proveedores ya no pueden inyectar código en la pantalla.", "Excel: conteos exactos por marca y producto sin límite de 1.000 filas, sin errores con nombres que llevan & < > o * y con columnas más allá de la Z.", "Respaldo al combinar: ya no se pierden las líneas ni los vencimientos del respaldo.", "Código de configuración: ahora lleva líneas, clasificaciones y productos en espera.", "«Vaciar prueba» descarga antes un respaldo completo; la sesión vence a las 12 horas."]],
   ["36", "2026-12-21", ["Corrección: las cajas sin código de 41 dígitos (otros proveedores) seguían como «Producto sin clasificar» aunque se clasificaran. Ahora cada producto se reconoce por su GTIN o código y se puede clasificar; si la caja no trae código de producto, se clasifica esa caja."]],
@@ -4122,6 +4125,48 @@ hojaRespaldo = function () {
   document.querySelectorAll("[data-rpd]").forEach((b) => (b.onclick = () => { $("rpCo").onchange(); crearRespaldo(b.dataset.rpd, $("rpF") && $("rpF").checked); }));
 };
 if (typeof pintarResp === "function") pintarResp();
+
+/* ================================================================ v39 · DIAGNÓSTICO DE ACCESO
+   «No reconoce la clave» casi siempre es: otro navegador (cada navegador guarda sus propios usuarios y PIN),
+   un usuario repetido (dos con el mismo nombre), un bloqueo por intentos o un PIN que se cambió.
+   Esta pantalla lo muestra sin revelar ningún PIN. */
+const LSHI = "agroscan.prueba.hist.v1";
+(() => { try { const h = JSON.parse(localStorage.getItem(LSHI) || "[]"); if (!h.length || h[h.length - 1].v !== APP.v) { h.push({ v: APP.v, t: ahoraISO() }); localStorage.setItem(LSHI, JSON.stringify(h.slice(-20))); } } catch (e) {} })();
+{ const _f = fijarPin; fijarPin = async function (u, pin) { await _f(u, pin); u.pinFecha = ahoraISO(); }; }
+{ const _e = entrar; entrar = function (u) { if (u) { u.ultimo = ahoraISO(); gU(); } return _e(u); }; }
+const fCorta = (t) => { if (!t) return "—"; const d = new Date(t), p = (n) => String(n).padStart(2, "0"); return `${p(d.getDate())}-${p(d.getMonth() + 1)}-${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+function navInfo() { const ua = navigator.userAgent;
+  const nav = /SamsungBrowser/.test(ua) ? "Samsung Internet" : /WhatsApp|FBAN|FBAV|Instagram|; wv\)/.test(ua) ? "Navegador dentro de otra app (WhatsApp, Facebook…)" : /EdgA?\//.test(ua) ? "Edge" : /Firefox|FxiOS/.test(ua) ? "Firefox" : /CriOS|Chrome/.test(ua) ? "Chrome" : /Safari/.test(ua) ? "Safari" : "Otro";
+  const modo = matchMedia("(display-mode: standalone)").matches || navigator.standalone ? "App instalada (ícono en la pantalla de inicio)" : "Pestaña del navegador";
+  return { nav, modo, host: location.host || "archivo local" }; }
+
+/* lista de usuarios: último ingreso y aviso de nombres repetidos */
+{ const _eu = elegirUsuario; elegirUsuario = function () { _eu();
+  const act = usuarios.filter((u) => u.activo), rep = new Set(act.map((u) => normT(u.nombre)).filter((n, i, a) => a.indexOf(n) !== i));
+  LG.querySelectorAll("[data-u]").forEach((b) => { const u = usuarios.find((x) => x.id === b.dataset.u); if (!u) return; const sm = b.querySelector("small"); if (!sm) return;
+    const extra = rep.has(normT(u.nombre)) ? `<b style="color:#ffd7a8">Nombre repetido${u.creado ? " · creado " + fCorta(u.creado).slice(0, 10) : ""}${u.ultimo ? " · último ingreso " + fCorta(u.ultimo) : " · nunca ingresó aquí"}</b>` : u.ultimo ? `Último ingreso ${fCorta(u.ultimo)}` : "";
+    if (u.bloqHasta > Date.now()) sm.insertAdjacentHTML("beforeend", ` · <b style="color:#ffb4ab">bloqueado ${Math.ceil((u.bloqHasta - Date.now()) / 1000)} s</b>`); else if (extra) sm.insertAdjacentHTML("beforeend", `<span class="lg-ux">${extra}</span>`); });
+  const rec = LG.querySelector(".lg-rec"); if (rec && !rec.querySelector("#lgDiag")) { rec.insertAdjacentHTML("afterbegin", `<button type="button" class="lg-lnk" id="lgDiag">¿No reconoce su PIN? Ver diagnóstico</button>`); $("lgDiag").onclick = pantallaDiag; }
+}; }
+
+function pantallaDiag() {
+  bloquear(); const n = navInfo(), hist = (() => { try { return JSON.parse(localStorage.getItem(LSHI) || "[]"); } catch (e) { return []; } })();
+  const act = usuarios.filter((u) => u.activo), inact = usuarios.filter((u) => !u.activo), rep = act.filter((u, i) => act.findIndex((x) => normT(x.nombre) === normT(u.nombre)) !== i);
+  const fila = (u) => `<li><b>${esc(u.nombre)}</b> <small>${rolTx(u.rol)}${u.activo ? "" : " · desactivado"}</small><br><small>Creado ${fCorta(u.creado)} · PIN ${u.hash ? (u.pinFecha ? "cambiado " + fCorta(u.pinFecha) : "creado antes de la versión 39") : "<b>no tiene PIN en este teléfono</b>"} · último ingreso ${fCorta(u.ultimo)}${u.bloqHasta > Date.now() ? ` · <b>bloqueado ${Math.ceil((u.bloqHasta - Date.now()) / 1000)} s</b>` : u.fallos ? ` · ${u.fallos} intento${u.fallos === 1 ? "" : "s"} fallido${u.fallos === 1 ? "" : "s"}` : ""}</small></li>`;
+  LG.innerHTML = `<div class="lg">${marcaLg()}<h1>Diagnóstico de acceso</h1><p class="lg-sub">Los PIN nunca se muestran. Esto ayuda a encontrar por qué no entra.</p>
+    <div class="lg-cja"><b>Este navegador</b><ul><li>${esc(n.nav)} · ${esc(n.modo)}</li><li>Dirección: <b>${esc(n.host)}</b></li><li>Cajas guardadas aquí: <b>${datos.lecturas.length}</b> · guía ${esc(datos.guia || "—")}</li><li>Versiones abiertas aquí: ${hist.length ? hist.slice(-6).map((h) => `${esc(h.v)} (${fCorta(h.t).slice(0, 10)})`).join(", ") : "—"}</li></ul></div>
+    <div class="lg-cja"><b>Usuarios de este navegador (${act.length} activo${act.length === 1 ? "" : "s"})</b><ul>${act.map(fila).join("")}${inact.map(fila).join("")}</ul></div>
+    <div class="lg-cja"><b>Qué revisar</b><ul>
+      ${!datos.lecturas.length && !hist.slice(0, -1).length ? "<li><b>Este navegador parece nuevo para AGROSCAN.</b> Si antes usaba la app desde otro navegador (Samsung Internet, el enlace de WhatsApp o el ícono instalado), sus usuarios y PIN están allá: ábrala desde ese mismo lugar.</li>" : ""}
+      ${rep.length ? `<li><b>Hay usuarios con el mismo nombre.</b> Puede estar eligiendo el que se creó en otro teléfono; pruebe con el otro o desactive el sobrante.</li>` : ""}
+      ${act.some((u) => u.bloqHasta > Date.now()) ? "<li><b>Hay un usuario bloqueado</b> por intentos: espere a que termine el tiempo y escriba el PIN con «Ver» activado para revisarlo.</li>" : ""}
+      <li>Cada navegador guarda sus propios usuarios: abrir la app en Chrome no trae los de Samsung Internet ni los de la app instalada desde otro navegador.</li>
+      <li>Use <b>«Ver»</b> junto al PIN para confirmar lo que escribe.</li>
+      <li>Si olvidó el PIN del administrador: «¿Olvidó el PIN del administrador?».</li></ul></div>
+    <button type="button" class="lg-btn" id="dgOlv">¿OLVIDÓ EL PIN DEL ADMINISTRADOR?</button><button type="button" class="lg-btn lg-btn2" id="dgVol" style="margin-top:10px">VOLVER</button>${pieLg}</div>`;
+  $("dgVol").onclick = elegirUsuario; $("dgOlv").onclick = pantallaRecuperar;
+}
+if (document.body.classList.contains("bloq") && !U && usuarios.some((u) => u.activo)) elegirUsuario();
 </script>
 </body>
 </html>
