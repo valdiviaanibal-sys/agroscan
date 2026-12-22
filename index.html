@@ -923,6 +923,23 @@ body.sp-on .tabs,body.sp-on .totales{visibility:hidden}
 .lg-cja{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:12px 14px;font-size:13.5px;color:#e4f4f0;line-height:1.5;margin-bottom:16px}
 .lg-cja ul{margin:6px 0 0;padding-left:18px}
 .rec-cod{font:800 26px/1.2 ui-monospace,Menlo,monospace;letter-spacing:2px;text-align:center;padding:18px 10px;border:2px dashed var(--azul);border-radius:14px;background:#f2f7ff;color:#0b1526;user-select:all}
+
+/* v34 asignar línea a varios */
+.lm-ban{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;margin:0 0 14px;padding:14px 16px;border-radius:16px;background:linear-gradient(135deg,#fff7ed,#fff);border:1px solid #f5c48a}
+.lm-ban b{display:block;font-size:15px;color:#9a3412}.lm-ban small{display:block;font-size:12.5px;color:#7c5a3a;margin-top:2px;line-height:1.35}
+.lm-ban .btn{min-height:46px;flex:none}
+.lm-ls{display:flex;flex-wrap:wrap;gap:8px}
+.lm-l{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border-radius:999px;border:2px solid var(--n100);background:#fff;font:700 14px inherit;color:inherit;cursor:pointer}
+.lm-l .ln-dot{width:10px;height:10px;border-radius:50%;background:var(--lc)}
+.lm-l.on{border-color:var(--lc);background:color-mix(in srgb,var(--lc) 12%,#fff)}
+.lm-cab{display:flex!important;align-items:center;justify-content:space-between;gap:8px}
+.lm-todos{color:var(--azul)!important;font-size:13px!important;padding:6px!important;min-height:36px!important}
+.lm-lista{display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow:auto;padding:2px}
+.lm-it{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1.5px solid var(--n100);border-radius:12px;cursor:pointer;min-height:52px}
+.lm-it input{width:22px;height:22px;flex:none;accent-color:var(--verde,#1f7a52)}
+.lm-it b{display:block;font-size:14px}.lm-it small{font-size:11.5px;color:var(--sutil)}
+.lm-it:has(input:checked){border-color:var(--verde,#1f7a52);background:#f0faf4}
+.h-aviso.vd{background:#ecfdf3;color:#05603a;border-color:#a6f4c5}
 </style>
 </head>
 <body>
@@ -3407,8 +3424,9 @@ $("btnCaptura").onclick = async () => {
 
 
 /* ================================================================ VERSIÓN, NOVEDADES Y DERECHOS */
-const APP = { v: "33", fecha: "2026-12-21", titular: "Aníbal Valdivia", sitio: "avaldiviai.cl" };
+const APP = { v: "34", fecha: "2026-12-21", titular: "Aníbal Valdivia", sitio: "avaldiviai.cl" };
 const NOVEDADES = [
+  ["34", "2026-12-21", ["Asignar línea (categoría) a varios productos a la vez: aviso «N productos sin línea» en Productos y botón «Asignar a varios» en cada marca.", "Al elegir la línea, la app marca sola los productos cuyo nombre la menciona."]],
   ["33", "2026-12-21", ["Recuperar acceso del administrador: código de recuperación y «¿Olvidó el PIN del administrador?» en el ingreso.", "Si el administrador no tenía código: «Restablecer administrador» con respaldo automático; las cajas y productos se conservan.", "Versión y botón «Actualizar ahora» en la pantalla de ingreso; la app ya no se queda con una versión vieja guardada."]],
   ["32", "2026-12-21", ["Agregar productos a un proveedor que ya existe: botón «+ Producto» en cada proveedor y marca, hoja guiada Proveedor → Marca → Línea → Nombre → Código.", "El código se lee con una foto de la caja, se escribe, o el producto queda esperando su primera caja y la app lo asocia sola al escanearla.", "«Nuevo proveedor» avisa si el proveedor ya existe y ofrece agregarle el producto."]],
   ["31", "2026-12-21", ["Líneas de producto: Proveedor → Marca → Línea → Producto", "Resumen y Excel con totales por línea", "El Excel de catálogo acepta la columna «Línea»"]],
@@ -3726,6 +3744,69 @@ function hojaEsPendiente(key) {
   if (o.provFijo && o.luego && !o._pp) { const fin = o.luego, antes = new Set(Object.keys(MARCAS));
     o = { ...o, _pp: true, luego: () => { const nueva = Object.keys(MARCAS).find((k) => !antes.has(k)); fin(nueva || serie); } }; }
   return _m.call(this, serie, o, v);
+}; }
+
+/* ================================================================ v34 · ASIGNAR LÍNEA (CATEGORÍA) A VARIOS PRODUCTOS
+   - Aviso en Productos: «N productos sin línea» con botón ASIGNAR LÍNEAS.
+   - Hoja por marca: marque los productos, elija o cree la línea y se asigna a todos de una vez.
+   - Al elegir una línea se marcan solos los productos cuyo nombre la menciona (ej.: «Jamones» → «Jamón de pavo»).
+   - En cada grupo «Sin línea» de una marca: botón «Asignar a varios». */
+const sinLinea = () => listaProductos().filter((e) => MARCAS[e.p.serie] && !lineaDe(e.key));
+const raizT = (t) => normT(t).replace(/(es|s)$/, "").slice(0, 5);
+function sugiere(nombreLinea, nombreProd) {
+  const ws = normT(nombreLinea).split(/\s+/).filter((w) => w.length >= 4).map(raizT), p = normT(nombreProd).split(/\s+/).map(raizT);
+  return ws.length && ws.some((w) => p.some((x) => x.startsWith(w) || w.startsWith(x) && x.length >= 4));
+}
+
+function hojaLineasMasivo(serie, v = {}) {
+  const todos = sinLinea(), porM = new Map();
+  for (const e of todos) (porM.get(e.p.serie) || porM.set(e.p.serie, []).get(e.p.serie)).push(e);
+  if (!porM.size) { cerrarHoja(); return mostrar("ok", "TODO ORDENADO", "<p>Todos los productos ya tienen línea.</p>"); }
+  const s = porM.has(serie) ? serie : [...porM.keys()][0], m = MARCAS[s], xs = porM.get(s).sort((a, b) => a.p.nombre.localeCompare(b.p.nombre, "es"));
+  const ls = lineasDeSerie(s), sel = v.linea ?? (ls[0] ? ls[0].id : "_nueva"), marc = v.marc || new Set();
+  const nomLn = sel === "_nueva" ? (v.nueva || "") : (LN.lineas[sel] || {}).n || "";
+  if (!v.marc && nomLn) xs.forEach((e) => sugiere(nomLn, e.p.nombre) && marc.add(e.key));
+  abrirHoja({ foco: false, color: m.c, icono: emb(m), titulo: "Asignar línea a varios", sub: `${todos.length} producto${todos.length === 1 ? "" : "s"} sin línea en total`,
+    cuerpo: `${porM.size > 1 ? `<div class="campo" style="margin-top:0"><span>Marca</span><div class="pp-mk">${[...porM.entries()].map(([k, es]) => `<button type="button" class="pp-ch ${k === s ? "on" : ""}" data-lms="${k}" style="--pc:${MARCAS[k].c}"><span class="em">${emb(MARCAS[k])}</span><span><b>${esc(MARCAS[k].n)}</b><small>${es.length} sin línea</small></span></button>`).join("")}</div></div>` : ""}
+      <div class="campo" ${porM.size > 1 ? "" : 'style="margin-top:0"'}><span>Línea (categoría)</span>
+        <div class="lm-ls">${ls.map((l) => `<button type="button" class="lm-l ${sel === l.id ? "on" : ""}" data-lml="${l.id}" style="--lc:${l.c}"><i class="ln-dot"></i>${esc(l.n)}</button>`).join("")}<button type="button" class="lm-l ${sel === "_nueva" ? "on" : ""}" data-lml="_nueva" style="--lc:#8393a9">+ Nueva línea</button></div>
+        ${sel === "_nueva" ? `<input type="text" id="lmNueva" maxlength="40" value="${esc(v.nueva || "")}" placeholder="Ej.: Jamones, Embutidos, Pollo entero" style="margin-top:10px">` : ""}</div>
+      <div class="campo"><span class="lm-cab">Productos de ${esc(m.n)} sin línea <button type="button" class="lg-lnk lm-todos" id="lmTodos">${marc.size === xs.length ? "Quitar todos" : "Marcar todos"}</button></span>
+        <div class="lm-lista">${xs.map((e) => `<label class="lm-it"><input type="checkbox" data-lmk="${e.key}" ${marc.has(e.key) ? "checked" : ""}><span><b>${esc(e.p.nombre)}</b><small>${e.p.cod}${e.n ? ` · ${e.n} caja${e.n === 1 ? "" : "s"}` : ""}</small></span></label>`).join("")}</div>
+        ${nomLn && !v.marc && marc.size ? `<div class="nota">Marqué ${marc.size} que mencionan «${esc(nomLn)}». Revíselos antes de asignar.</div>` : ""}</div>`,
+    botones: [{ t: `ASIGNAR A ${marc.size} PRODUCTO${marc.size === 1 ? "" : "S"}`, cls: "verde", fn: () => aplicarMasivo(s, leer()) }, { t: "CERRAR" }] });
+  const leer = () => { const mk = new Set([...document.querySelectorAll("[data-lmk]:checked")].map((x) => x.dataset.lmk)); return { linea: sel, nueva: ($("lmNueva") || {}).value?.trim() ?? v.nueva, marc: mk }; };
+  const boton = () => { const n = document.querySelectorAll("[data-lmk]:checked").length, b = [...document.querySelectorAll("#hoja button")].find((x) => /^ASIGNAR A/.test(x.textContent)); if (b) b.textContent = `ASIGNAR A ${n} PRODUCTO${n === 1 ? "" : "S"}`; };
+  document.querySelectorAll("[data-lmk]").forEach((x) => (x.onchange = boton));
+  document.querySelectorAll("[data-lms]").forEach((b) => (b.onclick = () => hojaLineasMasivo(b.dataset.lms)));
+  document.querySelectorAll("[data-lml]").forEach((b) => (b.onclick = () => { const w = leer(); hojaLineasMasivo(s, { linea: b.dataset.lml, nueva: w.nueva, marc: w.marc.size ? w.marc : undefined }); }));
+  $("lmTodos").onclick = () => { const xsC = document.querySelectorAll("[data-lmk]"), all = [...xsC].every((x) => x.checked); xsC.forEach((x) => (x.checked = !all)); $("lmTodos").textContent = all ? "Marcar todos" : "Quitar todos"; boton(); };
+  if ($("lmNueva")) { $("lmNueva").focus(); $("lmNueva").onchange = () => { const w = leer(); if (!w.marc.size && w.nueva.length >= 3) hojaLineasMasivo(s, { linea: "_nueva", nueva: w.nueva }); }; }
+}
+function aplicarMasivo(s, w) {
+  if (!w.marc.size) return hojaLineasMasivo(s, { ...w, marc: w.marc }), mostrarAvisoHoja("Marque al menos un producto.");
+  let id = w.linea;
+  if (id === "_nueva") { if (!w.nueva || w.nueva.length < 2) return hojaLineasMasivo(s, w), mostrarAvisoHoja("Escriba el nombre de la nueva línea."); id = lineaPorNombre(s, w.nueva); }
+  if (!LN.lineas[id]) return hojaLineasMasivo(s, w);
+  w.marc.forEach((k) => (LN.asig[k] = id)); gLN();
+  auditar("producto", `Línea ${LN.lineas[id].n} asignada a ${w.marc.size} producto${w.marc.size === 1 ? "" : "s"} de ${MARCAS[s].n}`);
+  pintar(); pintarProductos(); if (typeof pintarResumen === "function") pintarResumen();
+  const quedan = sinLinea().length;
+  if (!quedan) { cerrarHoja(); return mostrar("ok", "LISTO", `<p>${w.marc.size} producto${w.marc.size === 1 ? "" : "s"} quedaron en <b>${esc(LN.lineas[id].n)}</b>. Ya no quedan productos sin línea.</p>`); }
+  hojaLineasMasivo(sinLinea().some((e) => e.p.serie === s) ? s : "", {});
+  mostrarAvisoHoja(`✓ ${w.marc.size} en «${esc(LN.lineas[id].n)}». Quedan ${quedan} sin línea.`, true);
+}
+function mostrarAvisoHoja(t, ok) { const cu = document.querySelector("#hoja .h-cu"); if (cu) cu.insertAdjacentHTML("afterbegin", `<div class="h-aviso ${ok ? "vd" : "rj"}">${t}</div>`); }
+
+{ const _p = pintarProductos; pintarProductos = function () { _p(); const c = $("productos"); if (!c) return;
+  const n = sinLinea().length;
+  if (n) { const top = c.querySelector(".card"); if (top && !c.querySelector(".lm-ban")) top.insertAdjacentHTML("afterend", `<div class="lm-ban"><span><b>${n} producto${n === 1 ? "" : "s"} sin línea</b><small>Ordénelos por categoría para verlos agrupados en el Resumen y en el Excel.</small></span><button class="btn verde" id="lmAbrir">ASIGNAR LÍNEAS</button></div>`); }
+  const b = $("lmAbrir"); if (b) b.onclick = () => pedirAdmin("Asignar líneas", () => hojaLineasMasivo(""));
+  /* «Asignar a varios» en cada grupo «Sin línea» de una marca */
+  c.querySelectorAll(".pr-g").forEach((g) => { const s = (g.querySelector("[data-ln]") || {}).dataset?.ln; if (!s) return;
+    g.querySelectorAll(".ln-g").forEach((x) => { const h = x.querySelector(".ln-h b"); if (!h || h.textContent !== "Sin línea" || x.querySelector("[data-lmv]")) return;
+      x.querySelector(".ln-h").insertAdjacentHTML("beforeend", `<span class="pr-bt" style="margin:0 0 0 auto"><button class="ed" data-lmv="${s}">${ic("box")}Asignar a varios</button></span>`); }); });
+  c.querySelectorAll("[data-lmv]").forEach((x) => (x.onclick = () => pedirAdmin("Asignar líneas", () => hojaLineasMasivo(x.dataset.lmv))));
 }; }
 
 /* ================================================================ v33 · RECUPERAR ACCESO DEL ADMINISTRADOR + ACTUALIZAR DESDE EL INGRESO
