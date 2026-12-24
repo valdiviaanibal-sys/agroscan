@@ -3637,8 +3637,9 @@ $("btnCaptura").onclick = async () => {
 
 
 /* ================================================================ VERSIÓN, NOVEDADES Y DERECHOS */
-const APP = { v: "45", fecha: "2026-12-23", titular: "Aníbal Valdivia", sitio: "avaldiviai.cl" };
+const APP = { v: "46", fecha: "2026-12-23", titular: "Aníbal Valdivia", sitio: "avaldiviai.cl" };
 const NOVEDADES = [
+  ["46", "2026-12-24", ["Los usuarios nuevos parten con el PIN inicial 123456.", "La primera vez que alguien entra con 123456, la app le pide crear su PIN personal.", "El administrador puede volver un PIN al inicial desde Usuarios → Nuevo PIN."]],
   ["45", "2026-12-24", ["Invitar operador por WhatsApp: el administrador envía un link que deja el teléfono del operador listo con el catálogo y su usuario.", "Si el link se abre dentro de WhatsApp, la app pide abrirlo en Chrome para que quede guardada.", "La pantalla inicial avisa «¿Lo invitó un administrador?» para no crear un administrador por error."]],
   ["44", "2026-12-23", ["La fecha «Vence el» se lee sola de la foto de la etiqueta.", "Se confirma una vez por producto; después las cajas iguales se completan solas.", "Si la fecha no es la habitual del producto, pide revisarla.", "Vencimientos: leer las fechas de las fotos ya guardadas y confirmarlas junto a la foto."]],
   ["43", "2026-12-23", ["Abre rápido aunque la señal sea muy lenta.", "Si el teléfono está lleno, avisa que la caja no se guardó.", "Protege las cajas si la app queda abierta en dos ventanas.", "Actualizar sin señal ya no impide volver a abrir la app.", "Botones más grandes y textos con mejor contraste."]],
@@ -4893,6 +4894,53 @@ async function leerLinkCfg() {
 if (document.body.classList.contains("bloq") && !usuarios.length) pantallaInicial();
 leerLinkCfg();
 addEventListener("hashchange", () => { if (/cfg=/.test(location.hash)) leerLinkCfg(); });
+/* ================================================================ v46 · PIN POR DEFECTO 123456
+   Todo usuario nuevo parte con el PIN 123456 (el administrador no tiene que inventarlo ni dictarlo).
+   La primera vez que alguien entra con 123456, la app le obliga a crear su PIN personal antes de usarla:
+   así el link de WhatsApp por sí solo no basta para entrar con la cuenta de otro. */
+const PIN_DEF = "123456";
+let pinDefDe = "";
+{ const _v = verificar; verificar = async function (u, pin) { const r = await _v(u, pin); pinDefDe = r === true && pin === PIN_DEF ? u.id : ""; return r; }; }
+
+{ const _nu = hojaNuevoUsuario; hojaNuevoUsuario = function (err = "", v = {}) {
+  _nu(err, v); const p = $("nuPin"); if (!p) return;
+  const lb = p.closest("label"), t = lb && lb.querySelector("span");
+  if (t) t.innerHTML = `PIN inicial <b>${PIN_DEF}</b> <small style="font-weight:500;color:var(--muted)">· lo cambia al entrar la primera vez</small>`;
+  p.value = PIN_DEF; p.type = "text"; p.readOnly = true; p.style.letterSpacing = ".25em"; p.style.fontWeight = "700";
+}; }
+
+{ const _pin = hojaPin; hojaPin = function (u, err = "") {
+  _pin(u, err); const b = [...$("hoja").querySelectorAll("button")].find((x) => /GUARDAR PIN/.test(x.textContent)); if (!b) return;
+  b.insertAdjacentHTML("beforebegin", `<button type="button" class="ed" id="npDef" style="width:100%;justify-content:center;margin-bottom:8px">Volver al PIN inicial ${PIN_DEF}</button>`);
+  $("npDef").onclick = async () => { await fijarPin(u, PIN_DEF); u.fallos = 0; u.bloqHasta = 0; gU(); auditar("usuario", `Volvió el PIN de ${u.nombre} al inicial`); hojaUsuarios(); };
+}; }
+
+function pantallaPinPropio(u, alListo) {
+  bloquear(); const lar = u.rol === "admin" ? "6 a 8" : "4 a 8", re = u.rol === "admin" ? /^\d{6,8}$/ : /^\d{4,8}$/;
+  LG.innerHTML = `<div class="lg">${marcaLg()}<h1>Cree su PIN personal</h1><p class="lg-sub">Hola <b>${esc(u.nombre.split(" ")[0])}</b>. Entró con el PIN inicial <b>${PIN_DEF}</b>, que conoce todo el equipo. Elija uno propio de ${lar} dígitos para que nadie más use su cuenta.</p>
+    <form class="lg-f" id="fPp"><label><span>PIN nuevo (${lar} dígitos)</span><input id="ppA" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password" required></label>
+    <label><span>Repita el PIN</span><input id="ppB" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password" required></label>
+    <div class="lg-msg" id="lgMsg"></div><button class="lg-btn">GUARDAR Y ENTRAR</button></form>
+    <button class="lg-btn lg-btn2" id="ppSal" style="margin-top:10px">SALIR</button>${pieLg}</div>`;
+  $("ppSal").onclick = () => elegirUsuario();
+  $("fPp").onsubmit = async (e) => {
+    e.preventDefault(); const a = $("ppA").value, b = $("ppB").value, m = $("lgMsg");
+    if (!re.test(a)) return (m.textContent = `El PIN debe tener ${lar} dígitos.`);
+    if (a === PIN_DEF) return (m.textContent = `Elija un PIN distinto de ${PIN_DEF}.`);
+    if (/^(\d)\1+$/.test(a)) return (m.textContent = "No use el mismo número repetido (ej.: 1111).");
+    if (a !== b) return (m.textContent = "Los PIN no coinciden.");
+    m.textContent = "Protegiendo PIN…"; await fijarPin(u, a); u.fallos = 0; u.bloqHasta = 0; gU();
+    U = u; auditar("usuario", `${u.nombre} creó su PIN personal`); pinDefDe = ""; alListo();
+  };
+  setTimeout(() => { try { $("ppA").focus(); } catch (e) {} }, 50);
+}
+{ const _en = entrar; entrar = function (u) { if (u && pinDefDe === u.id) { pinDefDe = ""; return pantallaPinPropio(u, () => _en(u)); } _en(u); }; }
+
+/* el mensaje de WhatsApp ya no pide dictar el PIN */
+msjInvitacion = function (l) {
+  return `Hola ${l.op.nombre.split(" ")[0]}, este es tu acceso a AGROSCAN (recepción de cajas).\n\n1) Abre este link en *Chrome*:\n${l.url}\n\n2) Toca *Configurar este teléfono*.\n3) Elige tu nombre e ingresa el PIN inicial que te dio el administrador. Al entrar crearás tu PIN personal.\n4) Instala la app: menú ⋮ de Chrome → *Instalar app*.\n\nEl link vence el ${fmtHora(l.r.vence)}.`;
+};
+
 
 </script>
 </body>
