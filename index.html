@@ -11,6 +11,16 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <script>if ("serviceWorker" in navigator && location.protocol === "https:") addEventListener("load", () => navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((r) => r.update()).catch(() => {}));</script>
+<meta name="description" content="AGROSCAN · Recepción y control de cajas. Abra el enlace para configurar su teléfono.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AGROSCAN">
+<meta property="og:title" content="AGROSCAN · Invitación de acceso">
+<meta property="og:description" content="Recepción y control de cajas. Toca el enlace para configurar tu teléfono.">
+<meta property="og:image" content="https://agroscan.avaldiviai.cl/icons/invitacion.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://agroscan.avaldiviai.cl/">
+<meta name="twitter:card" content="summary_large_image">
 <title>AGROSCAN · Recepción de cajas</title>
 <style>
 :root{
@@ -3637,8 +3647,9 @@ $("btnCaptura").onclick = async () => {
 
 
 /* ================================================================ VERSIÓN, NOVEDADES Y DERECHOS */
-const APP = { v: "46", fecha: "2026-12-23", titular: "Aníbal Valdivia", sitio: "avaldiviai.cl" };
+const APP = { v: "47", fecha: "2026-12-23", titular: "Aníbal Valdivia", sitio: "avaldiviai.cl" };
 const NOVEDADES = [
+  ["47", "2026-12-24", ["Invitación profesional: enlace corto y código de 8 letras (ej.: K7Q2-M9XP) en vez del enlace largo.", "WhatsApp muestra una tarjeta con el logo de AGROSCAN al enviar el enlace.", "El operador puede escribir el código en la primera pantalla: «Tengo un código de invitación»."]],
   ["46", "2026-12-24", ["Los usuarios nuevos parten con el PIN inicial 123456.", "La primera vez que alguien entra con 123456, la app le pide crear su PIN personal.", "El administrador puede volver un PIN al inicial desde Usuarios → Nuevo PIN."]],
   ["45", "2026-12-24", ["Invitar operador por WhatsApp: el administrador envía un link que deja el teléfono del operador listo con el catálogo y su usuario.", "Si el link se abre dentro de WhatsApp, la app pide abrirlo en Chrome para que quede guardada.", "La pantalla inicial avisa «¿Lo invitó un administrador?» para no crear un administrador por error."]],
   ["44", "2026-12-23", ["La fecha «Vence el» se lee sola de la foto de la etiqueta.", "Se confirma una vez por producto; después las cajas iguales se completan solas.", "Si la fecha no es la habitual del producto, pide revisarla.", "Vencimientos: leer las fechas de las fotos ya guardadas y confirmarlas junto a la foto."]],
@@ -4940,6 +4951,86 @@ function pantallaPinPropio(u, alListo) {
 msjInvitacion = function (l) {
   return `Hola ${l.op.nombre.split(" ")[0]}, este es tu acceso a AGROSCAN (recepción de cajas).\n\n1) Abre este link en *Chrome*:\n${l.url}\n\n2) Toca *Configurar este teléfono*.\n3) Elige tu nombre e ingresa el PIN inicial que te dio el administrador. Al entrar crearás tu PIN personal.\n4) Instala la app: menú ⋮ de Chrome → *Instalar app*.\n\nEl link vence el ${fmtHora(l.r.vence)}.`;
 };
+
+/* ================================================================ v47 · INVITACIÓN PROFESIONAL: enlace corto + código
+   El enlace largo (#cfg=…) se reemplaza por https://agroscan.avaldiviai.cl/?i=K7Q2M9XP y un código de 8 letras.
+   El paquete (catálogo + usuario del operador) queda guardado en el servidor 72 h, se puede abrir hasta 3 veces y luego se borra.
+   Solo se usa la clave pública del proyecto: el servidor no deja leer la tabla, solo canjear un código exacto.
+   Si el servidor no responde (sin señal o aún no habilitado), se envía el enlace largo como antes. */
+const INV_SB = "https://wlryjhtwvmyoheddhggh.supabase.co", INV_KEY = "sb_publishable_BUEaRdK7CqLoDxlhxnVfXQ_moytoXLx";
+async function invRpc(fn, body, ms = 7000) {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
+  try { const r = await fetch(`${INV_SB}/rest/v1/rpc/${fn}`, { method: "POST", signal: ac.signal, headers: { apikey: INV_KEY, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (!r.ok) return { err: r.status }; return { ok: await r.json() }; }
+  catch (e) { return { err: e && e.name === "AbortError" ? "tiempo" : "red" }; } finally { clearTimeout(t); }
+}
+const fmtCod = (c) => (c ? c.slice(0, 4) + "-" + c.slice(4) : "");
+const limpiaCod = (s) => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+
+msjInvitacion = function (l) {
+  const n = l.op.nombre.split(" ")[0], por = (U && U.nombre) || l.r.por;
+  return [`*AGROSCAN* · Invitación de acceso`, ``, `Hola ${n}, ${por} te dio acceso a la app de recepción de cajas.`, ``,
+    `1. Abre este enlace en Chrome:`, l.corto || l.url, ``, `2. Toca *Configurar este teléfono*.`, `3. Elige tu nombre e ingresa el PIN inicial que te dio el administrador.`, `4. Crea tu PIN personal.`, ``,
+    ...(l.codigo ? [`Código de invitación: *${fmtCod(l.codigo)}*`] : []), `Válido hasta el ${fmtHora(l.r.vence).replace(/:\d\d$/, "")} h.`].join("\n");
+};
+
+{ const _al = armarLinkCfg; armarLinkCfg = async function (opId) {
+  const l = await _al(opId), data = l.url.split("#cfg=")[1] || "";
+  if (l.largo < 60000 && data) { const r = await invRpc("crear_invitacion", { p_datos: data, p_para: l.op.nombre, p_horas: CFG_HORAS });
+    if (r.ok && /^[A-Z0-9]{8}$/.test(r.ok)) { l.codigo = r.ok; l.corto = baseApp() + "?i=" + r.ok; } else l.motivo = r.err; }
+  return l;
+}; }
+
+/* aviso en la hoja del administrador mientras se arma */
+{ const _env = enviarLinkCfg; enviarLinkCfg = async function (opId, modo) {
+  const b = $("hoja") && $("hoja").querySelector(".rp-dest"); if (b) b.style.opacity = ".55";
+  try { await _env(opId, modo); } finally { if (b) b.style.opacity = ""; }
+}; }
+
+/* teléfono del operador: canjear ?i=CODIGO o un código escrito */
+async function canjearInv(cod) {
+  cod = limpiaCod(cod); if (cod.length !== 8) return mostrarInvErr("El código tiene 8 letras y números, por ejemplo K7Q2-M9XP.");
+  bloquear(); LG.innerHTML = `<div class="lg">${marcaLg()}<h1>Abriendo invitación…</h1><p class="lg-sub">Código <b>${fmtCod(cod)}</b>. Necesita internet solo para este paso.</p>${pieLg}</div>`;
+  const r = await invRpc("tomar_invitacion", { p_codigo: cod });
+  if (r.ok && typeof r.ok === "string") { history.replaceState(null, "", location.pathname + "#cfg=" + r.ok); return leerLinkCfg(); }
+  if (r.err === "red" || r.err === "tiempo") return mostrarInvErr("No hay conexión a internet. Conéctese a datos o Wi-Fi y vuelva a abrir el enlace.", cod);
+  mostrarInvErr("La invitación venció, ya se usó 3 veces o el código no existe. Pida al administrador una nueva.");
+}
+function mostrarInvErr(msg, reintentar) {
+  bloquear(); LG.innerHTML = `<div class="lg">${marcaLg()}<h1>No se pudo abrir la invitación</h1><p class="lg-sub">${esc(msg)}</p>
+    ${reintentar ? `<button class="lg-btn" id="ivRe">REINTENTAR</button>` : ""}<button class="lg-btn lg-btn2" id="ivVol" style="margin-top:10px">VOLVER</button>${pieLg}</div>`;
+  if (reintentar) $("ivRe").onclick = () => canjearInv(reintentar);
+  $("ivVol").onclick = () => (usuarios.length ? elegirUsuario() : pantallaInicial());
+}
+function pantallaCodigo() {
+  bloquear(); LG.innerHTML = `<div class="lg">${marcaLg()}<h1>Código de invitación</h1><p class="lg-sub">Escriba el código de 8 letras y números que le llegó por WhatsApp, o pegue el enlace completo.</p>
+    <form class="lg-f" id="fCod"><label><span>Código o enlace</span><input id="ivCod" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7Q2-M9XP" style="letter-spacing:.12em;font-weight:700;text-transform:uppercase"></label>
+    <div class="lg-msg" id="lgMsg"></div><button class="lg-btn">CONTINUAR</button></form><button class="lg-btn lg-btn2" id="ivVol" style="margin-top:10px">VOLVER</button>${pieLg}</div>`;
+  $("ivVol").onclick = () => (usuarios.length ? elegirUsuario() : pantallaInicial());
+  $("fCod").onsubmit = (e) => { e.preventDefault(); const v = $("ivCod").value.trim(), m = /cfg=([A-Za-z0-9_-]+)/.exec(v), mi = /[?&]i=([A-Za-z0-9-]+)/.exec(v);
+    if (m) { history.replaceState(null, "", location.pathname + "#cfg=" + m[1]); return leerLinkCfg(); }
+    const c = limpiaCod(mi ? mi[1] : v); if (c.length !== 8) return ($("lgMsg").textContent = "El código tiene 8 letras y números, por ejemplo K7Q2-M9XP.");
+    canjearInv(c); };
+  setTimeout(() => { try { $("ivCod").focus(); } catch (e) {} }, 50);
+}
+{ const _pi = pantallaInicial; pantallaInicial = function () { _pi(); const s = LG.querySelector(".lg-inv span"), b = $("ivPeg");
+  if (s) s.innerHTML = `Abra el <b>enlace que le enviaron por WhatsApp</b> y este teléfono queda listo con su usuario. No cree un administrador nuevo.`;
+  if (b) { b.textContent = "Tengo un código de invitación"; b.onclick = pantallaCodigo; }
+}; }
+if (document.body.classList.contains("bloq") && !usuarios.length && LG.querySelector("#ivPeg")) pantallaInicial();
+
+(() => {
+  const q = new URLSearchParams(location.search), cod = limpiaCod(q.get("i")); if (!cod) return;
+  history.replaceState(null, "", location.pathname);
+  if (/dentro de otra app/.test(navInfo().nav)) {
+    const intent = `intent://${location.host}${location.pathname}?i=${cod}#Intent;scheme=https;package=com.android.chrome;end`;
+    bloquear(); LG.innerHTML = `<div class="lg">${marcaLg()}<h1>Ábralo en Chrome</h1><p class="lg-sub">Está viendo AGROSCAN <b>dentro de WhatsApp</b>. Para que la app quede guardada en su teléfono, ábrala en Chrome.</p>
+      <a class="lg-btn" href="${esc(intent)}" style="display:flex;align-items:center;justify-content:center;text-decoration:none">ABRIR EN CHROME</a>
+      <p class="lg-sub" style="margin-top:14px;font-size:13px">Si no se abre: toque los <b>⋮</b> arriba a la derecha → <b>Abrir en Chrome</b>. Código: <b>${fmtCod(cod)}</b></p>${pieLg}</div>`;
+    return;
+  }
+  canjearInv(cod);
+})();
 
 
 </script>
