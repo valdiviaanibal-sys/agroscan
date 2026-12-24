@@ -1125,6 +1125,7 @@ button,[role="button"]{-webkit-user-select:none;user-select:none}
 .v-fi em{background:var(--vtx)}
 .vf-n{background:#e6f4f1;border:1px solid #9ccfc5}.vf-n button{min-width:96px}
 .vf-f{margin-top:12px;text-align:center;color:var(--sutil);font-size:12px}.vf-f img{width:100%;max-height:300px;object-fit:contain;border-radius:12px;background:#0d3b40;display:block;margin-bottom:4px}
+.lg-inv{display:flex;flex-direction:column;gap:4px;padding:14px 16px;margin:6px 0 18px;border-radius:16px;background:rgba(111,209,191,.12);border:1.5px solid rgba(111,209,191,.45);color:#e4f4f0;font-size:13.5px;line-height:1.45}.lg-inv b{font-size:15px;color:#fff}.lg-inv .lg-lnk{align-self:flex-start;padding-left:0}
 </style>
 </head>
 <body>
@@ -3636,8 +3637,9 @@ $("btnCaptura").onclick = async () => {
 
 
 /* ================================================================ VERSIÓN, NOVEDADES Y DERECHOS */
-const APP = { v: "44", fecha: "2026-12-23", titular: "Aníbal Valdivia", sitio: "avaldiviai.cl" };
+const APP = { v: "45", fecha: "2026-12-23", titular: "Aníbal Valdivia", sitio: "avaldiviai.cl" };
 const NOVEDADES = [
+  ["45", "2026-12-24", ["Invitar operador por WhatsApp: el administrador envía un link que deja el teléfono del operador listo con el catálogo y su usuario.", "Si el link se abre dentro de WhatsApp, la app pide abrirlo en Chrome para que quede guardada.", "La pantalla inicial avisa «¿Lo invitó un administrador?» para no crear un administrador por error."]],
   ["44", "2026-12-23", ["La fecha «Vence el» se lee sola de la foto de la etiqueta.", "Se confirma una vez por producto; después las cajas iguales se completan solas.", "Si la fecha no es la habitual del producto, pide revisarla.", "Vencimientos: leer las fechas de las fotos ya guardadas y confirmarlas junto a la foto."]],
   ["43", "2026-12-23", ["Abre rápido aunque la señal sea muy lenta.", "Si el teléfono está lleno, avisa que la caja no se guardó.", "Protege las cajas si la app queda abierta en dos ventanas.", "Actualizar sin señal ya no impide volver a abrir la app.", "Botones más grandes y textos con mejor contraste."]],
   ["42", "2026-12-21", ["Revisión completa de las 44 pantallas y hojas en teléfonos con letra grande (240 a 390 px): ningún texto vertical, cortado ni fuera de pantalla.", "Corregido: en «Alertas de vencimiento» el nombre de la marca salía en vertical.", "Botones sin palabras partidas; en pantallas angostas los grupos de botones pasan a una columna.", "Todos los botones secundarios con el mismo estilo (antes algunos se veían grises)."]],
@@ -4791,6 +4793,106 @@ if (navigator.locks) { /* al recargar, la ventana anterior puede tardar un insta
   const esp = new AbortController(), t = setTimeout(() => esp.abort(), 1200);
   navigator.locks.request("agroscan", { signal: esp.signal }, () => { clearTimeout(t); return new Promise(() => {}); }).catch(() => ventanaOcupada()); }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+
+/* ================================================================ v43 · INVITAR A UN OPERADOR CON UN LINK (WhatsApp)
+   Antes el código de configuración era un archivo .json: WhatsApp no aparecía al compartir y el operador, al abrir el link de la app,
+   solo veía «Configuración inicial» (crear administrador) porque su teléfono no tenía usuarios.
+   Ahora el administrador envía UN LINK por WhatsApp que ya trae el catálogo y el usuario del operador (comprimido, dentro del #).
+   Al abrirlo, el teléfono queda configurado y el operador solo elige su nombre y pone su PIN.
+   Por seguridad el link lleva SOLO el usuario del operador (no los PIN de los administradores) y vence en 72 horas. */
+const b64u = (u8) => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+const unb64u = (s) => { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+async function gz(txt) { const cs = new CompressionStream("gzip"), w = cs.writable.getWriter(); w.write(new TextEncoder().encode(txt)); w.close(); return new Uint8Array(await new Response(cs.readable).arrayBuffer()); }
+async function gunz(u8) { const ds = new DecompressionStream("gzip"), w = ds.writable.getWriter(); w.write(u8); w.close(); return await new Response(ds.readable).text(); }
+const baseApp = () => (/^https?:$/.test(location.protocol) ? location.origin + location.pathname : "https://agroscan.avaldiviai.cl/");
+
+async function armarLinkCfg(opId) {
+  const r = armarConfig(opId), op = usuarios.find((u) => u.id === opId);
+  r.us = r.us.filter((u) => u.id === opId);                        // solo el operador
+  const sinLogos = { ...r.claves }; delete sinLogos[LSL]; delete sinLogos[LSA];
+  for (const k of [LSP, LSK]) if (sinLogos[k]) { try { const o = JSON.parse(sinLogos[k]); for (const x of Object.values(o)) if (x && typeof x === "object") delete x.logo; sinLogos[k] = JSON.stringify(o); } catch (e) {} }
+  let claves = r.claves, logos = true, data = "";
+  for (const intento of [r.claves, sinLogos]) {
+    claves = intento; logos = intento === r.claves;
+    const rr = { ...r, claves, huella: hex(sha256(new TextEncoder().encode(JSON.stringify({ claves, us: r.us })))) };
+    data = b64u(await gz(JSON.stringify(rr))); if (data.length < 60000) break;
+  }
+  return { url: baseApp() + "#cfg=" + data, largo: data.length, logos, r, op };
+}
+function msjInvitacion(l) {
+  return `Hola ${l.op.nombre.split(" ")[0]}, este es tu acceso a AGROSCAN (recepción de cajas).\n\n1) Abre este link en *Chrome*:\n${l.url}\n\n2) Toca *Configurar este teléfono*.\n3) Elige tu nombre e ingresa el PIN que te di.\n4) Instala la app: menú ⋮ de Chrome → *Instalar app*.\n\nEl link vence el ${fmtHora(l.r.vence)}.`;
+}
+async function enviarLinkCfg(opId, modo) {
+  if (!opId) return mostrar("aviso", "ELIJA EL OPERADOR", "<p>Marque para quién es el teléfono.</p>");
+  if (typeof CompressionStream === "undefined") return mostrar("aviso", "NAVEGADOR ANTIGUO", "<p>Este navegador no puede crear el link. Use «Compartir archivo» o actualice Chrome.</p>");
+  const l = await armarLinkCfg(opId);
+  if (l.largo >= 60000) return mostrar("aviso", "CATÁLOGO MUY GRANDE PARA UN LINK", "<p>Use «Compartir archivo»: el catálogo no cabe en un link.</p>");
+  const txt = msjInvitacion(l);
+  auditar("usuario", `Envió invitación por link a ${l.op.nombre} (vence en ${CFG_HORAS} h${l.logos ? "" : ", sin logos"})`);
+  if (modo === "copiar") { try { await navigator.clipboard.writeText(txt); } catch (e) { const t = document.createElement("textarea"); t.value = txt; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); } catch (e2) {} t.remove(); }
+    return mostrar("ok", "INVITACIÓN COPIADA", `<p>Pegue el mensaje en WhatsApp, correo o SMS para <b>${esc(l.op.nombre)}</b>.</p><p class="nota">Dele el PIN en persona o por llamada, no en el mismo chat.</p>`); }
+  if (modo === "whatsapp") { location.href = "https://wa.me/?text=" + encodeURIComponent(txt); return; }
+  try { if (navigator.share) { await navigator.share({ title: "Acceso a AGROSCAN", text: txt }); return mostrar("ok", "INVITACIÓN ENVIADA", `<p>Cuando ${esc(l.op.nombre.split(" ")[0])} abra el link, su teléfono queda listo. Dele el PIN en persona o por llamada.</p>`); } }
+  catch (e) { if (e && e.name === "AbortError") return; }
+  enviarLinkCfg(opId, "copiar");
+}
+
+/* hoja del administrador: WhatsApp primero */
+hojaConfigTel = function (sel = "") {
+  const ops = usuarios.filter((u) => u.activo && u.rol === "operador"), elegido = () => ($("hoja").querySelector('input[name="cfU"]:checked') || {}).value;
+  abrirHoja({ foco: false, color: "var(--ac)", icono: ICS, titulo: "Invitar a un operador", sub: "Su teléfono queda listo con el catálogo y su usuario",
+    cuerpo: ops.length ? `<div class="sec" style="margin-top:0">¿Para quién es?</div><div class="vr-m">${ops.map((u, i) => `<label><input type="radio" name="cfU" value="${u.id}" ${(sel ? sel === u.id : i === 0) ? "checked" : ""}><span>${esc(u.nombre)}</span></label>`).join("")}</div>
+      <div class="rp-dest">
+        <button type="button" class="rp-d" id="ivWa"><span class="rp-ic" style="background:#e7f8ee;color:#128c4a"><svg viewBox="0 0 24 24" class="i"><path d="M20 12a8 8 0 0 1-11.8 7L4 20l1.1-4A8 8 0 1 1 20 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><span><b>Enviar por WhatsApp</b><small>Le llega un link: lo abre en Chrome y queda listo.</small></span></button>
+        <button type="button" class="rp-d" id="ivSh"><span class="rp-ic"><svg viewBox="0 0 24 24" class="i"><circle cx="18" cy="5" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="6" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="19" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" stroke="currentColor" stroke-width="2"/></svg></span><span><b>Compartir el link</b><small>Correo, SMS, Telegram u otra app.</small></span></button>
+        <button type="button" class="rp-d" id="ivCp"><span class="rp-ic"><svg viewBox="0 0 24 24" class="i"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11" fill="none" stroke="currentColor" stroke-width="2"/></svg></span><span><b>Copiar la invitación</b><small>Para pegarla donde quiera.</small></span></button>
+      </div>
+      <p class="nota">Lleva ${Object.keys(catalogo).length} productos, ${Object.keys(MARCAS).length} marcas, ${Object.keys(PROVS).length} proveedores y líneas, más el usuario elegido. <b>No lleva cajas ni los PIN de los administradores.</b> Vence en ${CFG_HORAS} horas. <b>El PIN dígaselo en persona o por llamada.</b></p>
+      <details class="fc-det"><summary>Otras opciones</summary><div class="pr-bt"><button class="ed" id="ivFile">${ic("box")}Compartir como archivo</button><button class="ed" id="ivDl">${ic("box")}Descargar archivo</button></div><p class="nota">El archivo también lleva los administradores (para autorizar correcciones en ese teléfono).</p></details>`
+      : `<p class="nota" style="margin-top:0">Primero cree el usuario del operador, con su nombre y un PIN.</p>`,
+    botones: ops.length ? [{ t: "NUEVO OPERADOR", fn: () => hojaNuevoUsuario() }, { t: "CERRAR" }] : [{ t: "CREAR OPERADOR", cls: "verde", fn: () => hojaNuevoUsuario() }, { t: "CERRAR" }] });
+  if (!ops.length) return;
+  $("ivWa").onclick = () => enviarLinkCfg(elegido(), "whatsapp"); $("ivSh").onclick = () => enviarLinkCfg(elegido(), "compartir"); $("ivCp").onclick = () => enviarLinkCfg(elegido(), "copiar");
+  $("ivFile").onclick = () => enviarConfig(elegido(), "compartir"); $("ivDl").onclick = () => enviarConfig(elegido(), "descargar");
+};
+{ const b = $("sbCfg"); if (b) { const t = b.querySelector(".tx"); if (t) t.textContent = "Invitar operador"; } }
+
+/* teléfono del operador: al abrir el link */
+async function leerLinkCfg() {
+  const m = /(?:^#|[?&])cfg=([A-Za-z0-9_-]+)/.exec(location.hash) || /[?&]cfg=([A-Za-z0-9_-]+)/.exec(location.search); if (!m) return;
+  const data = m[1]; history.replaceState(null, "", location.pathname);
+  let r = null; try { r = JSON.parse(await gunz(unb64u(data))); } catch (e) {}
+  bloquear();
+  const err = r ? validarConfig(r) : "El link está incompleto. Pida al administrador que lo envíe de nuevo y ábralo completo.";
+  const n = navInfo(), dentroApp = /dentro de otra app/.test(n.nav);
+  if (dentroApp && !err) {
+    const intent = `intent://${location.host}${location.pathname}?cfg=${data}#Intent;scheme=https;package=com.android.chrome;end`;
+    LG.innerHTML = `<div class="lg">${marcaLg()}<h1>Ábralo en Chrome</h1><p class="lg-sub">Está viendo AGROSCAN <b>dentro de WhatsApp</b>. Para que la app quede guardada en su teléfono, ábrala en Chrome.</p>
+      <a class="lg-btn" href="${esc(intent)}" style="display:flex;align-items:center;justify-content:center;text-decoration:none">ABRIR EN CHROME</a>
+      <p class="lg-sub" style="margin-top:14px;font-size:13px">Si no se abre: toque los <b>⋮</b> arriba a la derecha → <b>Abrir en Chrome</b>.</p>${pieLg}</div>`;
+    return;
+  }
+  if (err) { LG.innerHTML = `<div class="lg">${marcaLg()}<h1>No se pudo usar el link</h1><p class="lg-sub">${esc(err)}</p><button class="lg-btn lg-btn2" id="cfVol">VOLVER</button>${pieLg}</div>`; $("cfVol").onclick = () => (usuarios.length ? elegirUsuario() : pantallaInicial()); return; }
+  const ya = usuarios.some((u) => r.us.some((x) => x.id === u.id));
+  LG.innerHTML = `<div class="lg">${marcaLg()}<h1>Configurar este teléfono</h1><p class="lg-sub">Invitación de <b>${esc(r.por)}</b> para <b>${esc(r.para)}</b>.</p>
+    <div class="lg-cja"><b>Se cargará</b><ul><li>${r.resumen.productos} productos · ${r.resumen.marcas} marcas · ${r.resumen.proveedores} proveedores</li><li>El usuario <b>${esc(r.para)}</b> con su PIN</li><li>Vence el ${esc(fmtHora(r.vence))}</li></ul></div>
+    ${usuarios.length ? `<p class="lg-sub" style="font-size:13px">Este teléfono ya tiene AGROSCAN. ${ya ? "Ese usuario ya estaba: se actualizará el catálogo." : "Se agrega el usuario y el catálogo; no se borra nada."}</p>` : ""}
+    <button class="lg-btn" id="cfOk">CONFIGURAR ESTE TELÉFONO</button><button class="lg-btn lg-btn2" id="cfNo" style="margin-top:10px">AHORA NO</button>${pieLg}</div>`;
+  $("cfOk").onclick = () => aplicarConfig(r);
+  $("cfNo").onclick = () => (usuarios.length ? elegirUsuario() : pantallaInicial());
+}
+
+/* pantalla inicial: si lo invitaron, que no cree un administrador por error */
+{ const _pi = pantallaInicial; pantallaInicial = function () { _pi(); const h = LG.querySelector("h1"); if (!h || LG.querySelector(".lg-inv")) return;
+  h.insertAdjacentHTML("beforebegin", `<div class="lg-inv"><b>¿Lo invitó un administrador?</b><span>Abra el <b>link que le enviaron por WhatsApp</b> y este teléfono queda listo con su usuario. No cree un administrador nuevo.</span><button type="button" class="lg-lnk" id="ivPeg">Pegar el link de invitación</button></div>`);
+  $("ivPeg").onclick = async () => { let t = ""; try { t = await navigator.clipboard.readText(); } catch (e) {} if (!/cfg=/.test(t)) t = prompt("Pegue aquí el link de invitación") || "";
+    const m = /cfg=([A-Za-z0-9_-]+)/.exec(t); if (!m) { const x = $("lgMsg"); if (x) x.textContent = "Ese texto no trae un link de invitación de AGROSCAN."; return; }
+    history.replaceState(null, "", location.pathname + "#cfg=" + m[1]); leerLinkCfg(); };
+}; }
+if (document.body.classList.contains("bloq") && !usuarios.length) pantallaInicial();
+leerLinkCfg();
+addEventListener("hashchange", () => { if (/cfg=/.test(location.hash)) leerLinkCfg(); });
 
 </script>
 </body>
