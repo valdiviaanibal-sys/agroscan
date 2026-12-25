@@ -1597,11 +1597,38 @@ const WASM_B64 = "AGFzbQEAAAAB9gM9YAN/f38Bf2ABfwBgAn9/AGACf38Bf2ADf39/AGABfwF/YA
 const $ = (id) => document.getElementById(id);
 const LS = "agroscan.prueba.v1";
 let datos = { guia: "", lecturas: [], duplicados: [] };
-try { datos = Object.assign(datos, JSON.parse(localStorage.getItem(LS) || "{}")); } catch (e) {}
-const guardarLocal = () => { if (window.__otraVent) return; try { localStorage.setItem(LS, JSON.stringify(datos)); window.__lleno = false; } catch (e) { window.__lleno = true; } };
-const guardar = () => { guardarLocal(); if (window.__lleno) setTimeout(avisarLleno, 0); };
-/* v43: si el teléfono no pudo guardar, se dice siempre (nunca aparentar que quedó guardado) */
-function avisarLleno() { if (!window.__lleno) return; mostrar("aviso", "NO SE PUDO GUARDAR", "<p><b>El teléfono no tiene espacio.</b> El último cambio se perderá si cierra la app. Descargue un respaldo ahora y libere espacio.</p>"); }
+/* v48: si un dato guardado viene dañado se aparta una copia, se rescata lo legible y se avisa; antes la app partía vacía y guardaba encima */
+const DANADOS = [];
+function objetosDe(raw, desde) { const out = []; let n = 0, ini = -1, str = false, esc = false;
+  for (let i = desde; i < raw.length; i++) { const c = raw[i]; if (str) { if (esc) esc = false; else if (c === "\\") esc = true; else if (c === '"') str = false; continue; }
+    if (c === '"') str = true; else if (c === "{") { if (!n++) ini = i; } else if (c === "}") { if (!--n) { try { out.push(JSON.parse(raw.slice(ini, i + 1))); } catch (e) {} } } else if (c === "]" && !n) break; }
+  return out; }
+function leerLS(k, d) { const raw = localStorage.getItem(k); if (raw == null) return d;
+  try { const v = JSON.parse(raw); if (v == null) return d; if (typeof v === "object" && Array.isArray(v) === Array.isArray(d)) return v; } catch (e) {}
+  const dan = { k, raw, n: 0 }; DANADOS.push(dan);
+  try { localStorage.setItem("agroscan.danado." + k, raw); } catch (e) { dan.sinCopia = true; }
+  if (Array.isArray(d)) { const v = objetosDe(raw, raw.indexOf("[") + 1); dan.n = v.length; return v; }
+  if (k === LS) { const v = {}; for (const c of ["lecturas", "duplicados", "auditoria"]) { const i = raw.indexOf(`"${c}":[`); if (i >= 0) v[c] = objetosDe(raw, i + c.length + 4); } v.lecturas = (v.lecturas || []).filter((x) => x && x.id && x.clave && x.gramos > 0); dan.n = v.lecturas.length; return v; }
+  return d; }
+datos = Object.assign(datos, leerLS(LS, {}));
+/* v48: un solo punto de guardado. Lo que no se pudo escribir queda anotado en FALTA, se reintenta con cada guardado y siempre se avisa */
+const FALTA = new Map();
+function poner(k, valor) { if (window.__otraVent || window.__congelado) return true;
+  try { localStorage.setItem(k, JSON.stringify(valor())); FALTA.delete(k); return true; } catch (e) { FALTA.set(k, valor); return false; } }
+const ponerAv = (k, valor) => { const ok = poner(k, valor); if (!ok) setTimeout(avisarLleno, 0); return ok; };
+const guardarLocal = () => { window.__lleno = !poner(LS, () => datos); };
+const guardar = () => { guardarLocal(); for (const [k, v] of [...FALTA]) if (k !== LS) poner(k, v); if (FALTA.size) setTimeout(avisarLleno, 0); };
+/* si el teléfono no pudo guardar, se dice siempre (nunca aparentar que quedó guardado) */
+function avisarLleno() { if (!FALTA.size) return;
+  abrirHoja({ fijo: true, tipo: "aviso", color: "#b54708", icono: ic("alert"), titulo: "NO SE PUDO GUARDAR", sub: "El teléfono no tiene espacio", cuerpo: "<p><b>El último cambio se perderá si cierra la app.</b> Haga un respaldo ahora: lo incluye. Después libere espacio en el teléfono.</p>",
+    botones: [{ t: "RESPALDAR AHORA", cls: "verde", fn: () => crearRespaldo("descargar", false) }, { t: "YA LIBERÉ ESPACIO · REINTENTAR", fn: () => { guardar(); if (!FALTA.size) mostrar("ok", "GUARDADO", "<p>El último cambio ya quedó guardado en el teléfono.</p>"); } }, { t: "CERRAR" }] });
+  sonido("aviso"); avisar([200, 80, 200]); }
+/* lo que hay en pantalla, aunque no haya cabido en el teléfono */
+const vivos = () => ({ [LS]: datos, [LSC]: catalogo, [LSR]: registrados, [LSK]: marcasX, [LSL]: logosX, [LSM]: meta, [LSU]: usuarios, [LSV]: VC, [LSVA]: VA, [LSP]: PROVS, [LSPM]: provMap, [LSLN]: LN, [LSPE]: PEND, [LSMA]: MAPA });
+const usoLS = () => { let n = 0; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); n += k.length + (localStorage.getItem(k) || "").length; } return n / 5242880; };
+async function copiarTexto(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) {}
+  const a = document.createElement("textarea"); a.value = t; a.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(a); a.select(); let ok = false; try { ok = document.execCommand("copy"); } catch (e) {} a.remove(); return ok; }
+const cuandoLibre = (fn, n = 0) => { if ($("velo").classList.contains("on") && n < 600) return setTimeout(() => cuandoLibre(fn, n + 1), 700); fn(); };
 
 /* ---------------------------------------------------------------- interpretación de códigos */
 const norm = (s) => (s || "").trim().replace(/^\][A-Za-z][0-9A-Za-z]/, "").replace(/\x1d/g, "");
@@ -1760,14 +1787,14 @@ const MARCAS = {
   "03": { logo: LOGOS["03"], n: "Sopraval", e: "🦃", c: "#2f7d6b", bg: "#e1efeb", xl: "FFE1EFEB" },
 };
 const LSL = "agroscan.prueba.logos.v1";
-let logosX = {}; try { logosX = JSON.parse(localStorage.getItem(LSL) || "{}"); } catch (e) {}
+let logosX = leerLS(LSL, {});
 const LOGO_ORIG = { "01": LOGOS["01"], "03": LOGOS["03"] };
 for (const k of Object.keys(logosX)) if (MARCAS[k]) MARCAS[k].logo = logosX[k];
 const OTRA = { n: "Otro producto", e: "📦", c: "#5a6a80", bg: "#e8edf3", xl: "FFE8EDF3" };
 const LSC = "agroscan.prueba.cat.v1";
 // Nombres de las etiquetas de prueba (salen de las fotos que usted compartió); puede cambiarlos desde RESUMEN.
 let catalogo = { "03040511332": "Pechuga cocida", "01020108241": "Paleta s/plateada marinada", "02010109709": "Bistec 530 g" };
-try { Object.assign(catalogo, JSON.parse(localStorage.getItem(LSC) || "{}")); } catch (e) {}
+Object.assign(catalogo, leerLS(LSC, {}));
 const LSM = "agroscan.prueba.meta.v1";
 // SAP y descripción impresos en las 3 etiquetas de prueba (leídos a ojo de sus fotos; verifíquelos y edítelos si hace falta).
 let meta = {
@@ -1776,7 +1803,7 @@ let meta = {
   "02010109709": { sap: "1012896", desc: "Bistec 530gr Bandeja PP PE 12unid" },
 };
 try { Object.assign(meta, JSON.parse(localStorage.getItem(LSM) || "{}")); } catch (e) {}
-const guardarMeta = () => { try { localStorage.setItem(LSM, JSON.stringify(meta)); } catch (e) {} };
+const guardarMeta = () => { ponerAv(LSM, () => meta); };
 function prodDe(clave) {
   if (/^\d{41}$/.test(clave)) {
     const serie = clave.slice(0, 2), key = clave.slice(0, 11), marca = MARCAS[serie] || OTRA;
@@ -1817,21 +1844,25 @@ function sonido(t) {
 const avisar = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 
 /* ---- hojas (ventanas enmarcadas; sustituyen a alert/confirm/prompt) ---- */
-let hojaAuto = null;
-function abrirHoja({ foco = true, tipo = "ok", color = "var(--ok-tx)", icono, titulo, sub = "", cuerpo = "", botones = [], auto = 0 }) {
+let hojaAuto = null, hojaSucia = false, hojaFija = false, hojaTit = "", hojaCierre = 0;
+function abrirHoja({ foco = true, tipo = "ok", color = "var(--ok-tx)", icono, titulo, sub = "", cuerpo = "", botones = [], auto = 0, fijo = false }) {
   clearTimeout(hojaAuto);
+  hojaSucia = hojaSucia && titulo === hojaTit && ($("velo").classList.contains("on") || Date.now() - hojaCierre < 150); hojaTit = titulo; hojaFija = fijo; const abierta = performance.now();
   const h = $("hoja"); h.className = "hoja" + (tipo === "dup" ? " dup" : "");
   h.innerHTML = `<div class="h-cab" style="--hc:${color}"><div class="ic">${icono}</div><div><b>${titulo}</b><small>${sub}</small></div></div>
     <div class="h-cu">${cuerpo}</div>
     <div class="h-pie">${botones.map((b, i) => `<button class="btn ${b.cls || ""}" data-i="${i}">${b.t}</button>`).join("")}</div>`;
-  h.querySelectorAll("button[data-i]").forEach((el) => (el.onclick = () => { const b = botones[+el.dataset.i]; cerrarHoja(); if (b.fn) b.fn(); }));
+  h.querySelectorAll("button[data-i]").forEach((el) => (el.onclick = (ev) => { if (ev && ev.isTrusted && performance.now() - abierta < 250) return; /* doble toque: el segundo no debe caer en la ventana nueva */ const b = botones[+el.dataset.i]; cerrarHoja(); if (b.fn) b.fn(); }));
   h.scrollTop = 0; $("velo").classList.add("on");
   if (auto) hojaAuto = setTimeout(cerrarHoja, auto);
   const el0 = h.querySelector("input,button[data-i]"); if (foco && el0 && el0.tagName === "INPUT") setTimeout(() => el0.focus(), 60);
 }
-function cerrarHoja() { clearTimeout(hojaAuto); $("velo").classList.remove("on"); }
-$("velo").onclick = (e) => { if (e.target === $("velo")) cerrarHoja(); };
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") cerrarHoja(); });
+function cerrarHoja() { clearTimeout(hojaAuto); hojaCierre = Date.now(); $("velo").classList.remove("on"); }
+/* v48: tocar fuera ya no bota lo escrito ni cierra avisos importantes */
+function salirHoja() { if (!hojaSucia && !hojaFija) return cerrarHoja(); const p = $("hoja").querySelector(".h-pie"); if (p && !$("hjAv")) p.insertAdjacentHTML("beforebegin", `<div class="h-aviso" id="hjAv" style="margin:0 16px 8px">${hojaFija ? "Lea este aviso y elija uno de los botones." : "Hay cambios sin guardar. Elija uno de los botones."}</div>`); }
+$("hoja").addEventListener("input", (e) => { if (e.target.type !== "search" && e.target.id !== "rpF" && e.target.id !== "impAct") hojaSucia = true; });
+$("velo").onclick = (e) => { if (e.target === $("velo")) salirHoja(); };
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") salirHoja(); });
 // Mensaje genérico (aviso / error / info) con el mismo marco que el resto
 function mostrar(tipo, titulo, html) {
   const cfg = { ok: ["var(--ok-tx)", "check"], dup: ["var(--rojo)", "alert"], aviso: ["#b54708", "alert"] }[tipo] || ["#b54708", "alert"];
@@ -1861,7 +1892,7 @@ function registrar(crudos, origen, op = {}) {
   if (window.__lleno) { datos.lecturas.pop(); guardarLocal(); sonido("dup"); avisar([250, 100, 250]);
     return mostrar("aviso", "NO SE GUARDÓ ESTA CAJA", "<p><b>El teléfono no tiene espacio.</b> Las cajas anteriores siguen guardadas. Libere espacio en el teléfono, o descargue un respaldo y vacíe la recepción anterior, y vuelva a leer esta caja.</p>"), null; }
   guardar(); pintar();
-  if (foto) fotoPut(reg.id, foto).then((ok) => { if (ok) { reg.foto = true; guardar(); pintarCajas(); } });
+  if (foto) fotoPut(reg.id, foto).then((ok) => { if (ok) { reg.foto = true; guardar(); pintarCajas(); } else avisoFoto(); });
   hojaGuardada(reg, rescatada, origen === "cámara" ? 2300 : 0);
   sonido("ok"); avisar([120]);
   return reg;
@@ -2075,7 +2106,7 @@ function nombrar(key) {
 function guardarDatosProducto(key) {
   return () => {
     const v = $("inNombre").value.trim(); if (v) catalogo[key] = v; else delete catalogo[key];
-    try { localStorage.setItem(LSC, JSON.stringify(catalogo)); } catch (e) {}
+    ponerAv(LSC, () => catalogo);
     pintar();
   };
 }
@@ -2140,18 +2171,18 @@ function editarLogo(k) {
     botones: [{ t: "ELEGIR IMAGEN", cls: "verde", fn: () => elegirImagen(async (f) => {
       const bmp = await createImageBitmap(f, { imageOrientation: "from-image" }), w = Math.min(300, bmp.width), cv = document.createElement("canvas");
       cv.width = w; cv.height = Math.round((bmp.height * w) / bmp.width); cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height);
-      logosX[k] = cv.toDataURL("image/png"); m.logo = logosX[k]; try { localStorage.setItem(LSL, JSON.stringify(logosX)); } catch (e) {} pintar();
-    }) }, { t: "VOLVER AL ORIGINAL", fn: () => { delete logosX[k]; m.logo = LOGO_ORIG[k]; try { localStorage.setItem(LSL, JSON.stringify(logosX)); } catch (e) {} pintar(); } }, { t: "CANCELAR" }] });
+      logosX[k] = cv.toDataURL("image/png"); m.logo = logosX[k]; ponerAv(LSL, () => logosX); pintar();
+    }) }, { t: "VOLVER AL ORIGINAL", fn: () => { delete logosX[k]; m.logo = LOGO_ORIG[k]; ponerAv(LSL, () => logosX); pintar(); } }, { t: "CANCELAR" }] });
 }
 const refrescarFoto = (id) => { if (_urls[id]) { URL.revokeObjectURL(_urls[id]); delete _urls[id]; } pintarCajas(); hojaDetalle(id); };
 function cambiarFoto(id) {
-  elegirImagen(async (f) => { const mini = await miniatura(f); if (!mini) return mostrar("aviso", "NO SE PUDO USAR LA IMAGEN", "<p>Pruebe con otra foto.</p>"); const x = datos.lecturas.find((l) => l.id === id); if (await fotoPut(id, mini)) { x.foto = true; guardar(); refrescarFoto(id); } });
+  elegirImagen(async (f) => { const mini = await miniatura(f); if (!mini) return mostrar("aviso", "NO SE PUDO USAR LA IMAGEN", "<p>Pruebe con otra foto.</p>"); const x = datos.lecturas.find((l) => l.id === id); if (await fotoPut(id, mini)) { x.foto = true; guardar(); refrescarFoto(id); } else mostrar("aviso", "FOTO NO GUARDADA", "<p>El teléfono no tiene espacio para la foto. La caja sigue guardada.</p>"); });
 }
 async function girarFoto(id) {
   const b = await idbOp("readonly", (s) => s.get(id)); if (!b) return;
   const bmp = await createImageBitmap(b), cv = document.createElement("canvas"); cv.width = bmp.height; cv.height = bmp.width;
   const g = cv.getContext("2d"); g.translate(cv.width, 0); g.rotate(Math.PI / 2); g.drawImage(bmp, 0, 0);
-  const nb = await new Promise((ok) => cv.toBlob(ok, "image/jpeg", 0.8)); if (await fotoPut(id, nb)) refrescarFoto(id);
+  const nb = await new Promise((ok) => cv.toBlob(ok, "image/jpeg", 0.8)); if (await fotoPut(id, nb)) refrescarFoto(id); else mostrar("aviso", "NO SE PUDO GIRAR", "<p>El teléfono no tiene espacio para guardar la foto girada. Se mantiene la anterior.</p>");
 }
 async function quitarFoto(id) { const x = datos.lecturas.find((l) => l.id === id); await idbOp("readwrite", (s) => s.delete(id)); x.foto = false; guardar(); refrescarFoto(id); }
 function barraFoto(x) {
@@ -2167,11 +2198,12 @@ function ligarBarraFoto(x) {
 }
 /* ---- fotos (IndexedDB, solo en este teléfono) ---- */
 let _db; const idb = () => _db || (_db = new Promise((ok, ko) => { try { const r = indexedDB.open("agroscan_prueba", 1); r.onupgradeneeded = () => r.result.createObjectStore("fotos"); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); } catch (e) { ko(e); } }));
-const idbOp = async (modo, fn) => { try { const d = await idb(); return await new Promise((ok, ko) => { const t = d.transaction("fotos", modo), rq = fn(t.objectStore("fotos")); t.oncomplete = () => ok(rq ? rq.result : true); t.onerror = () => ko(t.error); }); } catch (e) { return null; } };
+const idbOp = async (modo, fn) => { try { const d = await idb(); return await new Promise((ok, ko) => { const t = d.transaction("fotos", modo), rq = fn(t.objectStore("fotos")); t.oncomplete = () => ok(rq ? rq.result : true); t.onerror = () => ko(t.error); t.onabort = () => ko(t.error); }); } catch (e) { return null; } };
 const fotoPut = async (id, blob) => (await idbOp("readwrite", (s) => s.put(blob, id))) !== null;
 const fotoVaciar = () => idbOp("readwrite", (s) => s.clear());
 const _urls = {};
 async function fotoUrl(id) { if (_urls[id]) return _urls[id]; const b = await idbOp("readonly", (s) => s.get(id)); return b ? (_urls[id] = URL.createObjectURL(b)) : null; }
+function avisoFoto() { const t = "La caja quedó guardada, pero <b>la foto no</b>: el teléfono no tiene espacio."; const cu = $("velo").classList.contains("on") && $("hoja").querySelector(".h-cu"); if (cu) { clearTimeout(hojaAuto); cu.insertAdjacentHTML("afterbegin", `<div class="h-aviso rj" style="margin:0 0 12px">${t}</div>`); } else mostrar("aviso", "FOTO NO GUARDADA", `<p>${t}</p>`); }
 async function miniatura(fuente) {
   try {
     const bmp = fuente instanceof Blob ? await createImageBitmap(fuente, { imageOrientation: "from-image" }) : fuente;
@@ -2198,11 +2230,11 @@ function pintarLeyendas() {
 /* ================================================================ PRODUCTOS Y MARCAS (catálogo propio) */
 const LSR = "agroscan.prueba.prods.v1", LSK = "agroscan.prueba.marcas.v1";
 let registrados = {}, marcasX = {}, PQ = "";
-try { registrados = JSON.parse(localStorage.getItem(LSR) || "{}"); } catch (e) {}
-try { marcasX = JSON.parse(localStorage.getItem(LSK) || "{}"); } catch (e) {}
-const gRegs = () => { try { localStorage.setItem(LSR, JSON.stringify(registrados)); } catch (e) {} };
-const gMarcas = () => { try { localStorage.setItem(LSK, JSON.stringify(marcasX)); } catch (e) {} };
-const gCat = () => { try { localStorage.setItem(LSC, JSON.stringify(catalogo)); } catch (e) {} };
+registrados = leerLS(LSR, {});
+marcasX = leerLS(LSK, {});
+const gRegs = () => { ponerAv(LSR, () => registrados); };
+const gMarcas = () => { ponerAv(LSK, () => marcasX); };
+const gCat = () => { ponerAv(LSC, () => catalogo); };
 const COLORES = ["#a8466a", "#b5532a", "#a8741a", "#3f7d3a", "#2f7d6b", "#2b6cb0", "#6b46a1", "#5a6a80"];
 const tinte = (h) => { const n = parseInt(h.slice(1), 16); return "#" + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => Math.round(c + (255 - c) * 0.88).toString(16).padStart(2, "0")).join(""); };
 function aplicarMarca(s, r) {
@@ -2597,8 +2629,11 @@ function setVisor(e, url) { $("visor").dataset.e = e; if (url !== undefined) { i
 function estado(m) { $("estado").textContent = m || ""; $("visor").classList.toggle("ocupado", !!m); }
 
 /* ---------------------------------------------------------------- entradas: foto, cámara en vivo, texto */
-$("guia").value = datos.guia || "PRUEBA-" + new Date().toLocaleDateString("sv-SE");
-datos.guia = $("guia").value; guardar();
+/* v48: sin cajas, la guía automática toma la fecha de hoy (antes seguía con la del día anterior) */
+const guiaHoy = () => "PRUEBA-" + new Date().toLocaleDateString("sv-SE");
+function guiaDelDia(nueva) { if (nueva || !datos.guia || (!datos.lecturas.length && /^PRUEBA-\d{4}-\d\d-\d\d$/.test(datos.guia))) datos.guia = guiaHoy(); $("guia").value = datos.guia; }
+guiaDelDia(); guardar();
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && document.activeElement !== $("guia")) { const g = datos.guia; guiaDelDia(); if (g !== datos.guia) { guardar(); pintar(); } } });
 $("guia").oninput = () => { datos.guia = $("guia").value.trim(); guardar(); pintarTotales(); };
 $("btnFoto").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("archivo").click(); } };
 $("btnGaleria").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("archivoG").click(); } };
@@ -2639,9 +2674,9 @@ $("btnVivo").onclick = async () => {
     bucle = setInterval(tick, 260);
   } catch (e) { camError(e); }
 };
-function cerrarVivo() { clearInterval(bucle); bucle = null; if (stream) stream.getTracks().forEach((t) => t.stop()); stream = null; if ($("visor").dataset.e === "vivo") setVisor("idle", ""); }
+function cerrarVivo() { clearInterval(bucle); bucle = null; if (stream) stream.getTracks().forEach((t) => t.stop()); stream = null; pistaLinterna = false; if ($("visor").dataset.e === "vivo") setVisor("idle", ""); }
 $("btnCerrar").onclick = cerrarVivo;
-$("btnLinterna").onclick = async () => { try { const t = stream.getVideoTracks()[0]; pistaLinterna = !pistaLinterna; await t.applyConstraints({ advanced: [{ torch: pistaLinterna }] }); } catch (e) { mostrar("aviso", "SIN LINTERNA", "<p>Este teléfono no permite encender la linterna desde el navegador.</p>"); } };
+$("btnLinterna").onclick = async () => { try { const t = stream.getVideoTracks()[0]; const q = !pistaLinterna; await t.applyConstraints({ advanced: [{ torch: q }] }); pistaLinterna = q; } catch (e) { mostrar("aviso", "SIN LINTERNA", "<p>Este teléfono no permite encender la linterna desde el navegador.</p>"); } };
 let paso = 0;
 async function tick() {
   const v = $("video"); if (ocupado || !v.videoWidth) return; ocupado = true;
@@ -2744,7 +2779,7 @@ function animarNum(el, desde) {
 
 /* ajustes de sonido y vibración en el menú */
 function pintarFx() { $("sbSon").querySelector(".tx").textContent = "Sonido al leer: " + (fx.son ? "Sí" : "No"); $("sbVib").querySelector(".tx").textContent = "Vibración: " + (fx.vib ? "Sí" : "No"); $("sbSon").classList.toggle("on", fx.son); $("sbVib").classList.toggle("on", fx.vib); }
-const gFx = () => { try { localStorage.setItem(LSF, JSON.stringify(fx)); } catch (e) {} pintarFx(); };
+const gFx = () => { ponerAv(LSF, () => fx); pintarFx(); };
 $("sbSon").onclick = () => { fx.son = !fx.son; gFx(); if (fx.son) tono(880, 110); };
 $("sbVib").onclick = () => { fx.vib = !fx.vib; gFx(); if (fx.vib && navigator.vibrate) navigator.vibrate(40); };
 pintarFx(); pintarTotales();
@@ -2813,8 +2848,8 @@ pintarFx(); pintarTotales();
    Nota: en esta prueba sin servidor el control es local (ordena quién hace qué y deja registro).
    Al publicarlo en el dominio, la autenticación real la debe hacer el servidor (JWT + Argon2). */
 const LSU = "agroscan.prueba.usuarios.v1", LSS = "agroscan.prueba.sesion.v1", ITER = window.crypto && crypto.subtle ? 120000 : 6000;
-let usuarios = []; try { usuarios = JSON.parse(localStorage.getItem(LSU) || "[]"); } catch (e) {}
-const gU = () => { try { localStorage.setItem(LSU, JSON.stringify(usuarios)); } catch (e) {} };
+let usuarios = leerLS(LSU, []);
+const gU = () => { ponerAv(LSU, () => usuarios); };
 let U = null, elevHasta = 0, elevPor = null;
 const esAdmin = () => !!U && U.rol === "admin";
 const iniciales = (n) => (n || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
@@ -2876,7 +2911,7 @@ function pantallaInicial() {
     if (n.length < 2) return ($("lgMsg").textContent = "Escriba el nombre.");
     if (!/^\d{6,8}$/.test(a)) return ($("lgMsg").textContent = "El PIN debe tener entre 6 y 8 dígitos.");
     if (a !== b) return ($("lgMsg").textContent = "Los PIN no coinciden.");
-    $("lgMsg").textContent = "Protegiendo PIN…";
+    if (e.target.dataset.oc) return; e.target.dataset.oc = 1; /* doble toque: antes creaba dos administradores */ $("lgMsg").textContent = "Protegiendo PIN…";
     const u = { id: "u" + Date.now().toString(36), nombre: n, rol: "admin", activo: true, creado: ahoraISO() }; await fijarPin(u, a);
     usuarios.push(u); gU(); auditar("usuario", `Se creó el administrador ${n}`, u); entrar(u);
   };
@@ -2897,7 +2932,8 @@ function teclado(u, { alOk, volver, titulo, modal }) {
   let verPin = false;
   const pts = () => { const n = Math.max(min, pin.length); $("kPts").classList.toggle("ver", verPin); $("kPts").innerHTML = Array.from({ length: n }, (_, i) => verPin && i < pin.length ? `<i class="on dig">${pin[i]}</i>` : `<i class="${i < pin.length ? "on" : ""}"></i>`).join(""); };
   $("kOjo").onclick = () => { verPin = !verPin; $("kOjo").setAttribute("aria-pressed", verPin); $("kOjo").setAttribute("aria-label", verPin ? "Ocultar PIN" : "Mostrar PIN"); pts(); if (verPin) { clearTimeout(window.__ojoT); window.__ojoT = setTimeout(() => { if (verPin && $("kOjo")) $("kOjo").click(); }, 15000); } };
-  const probar = async () => {
+  let ocup = false; const probar = async () => { if (ocup) return; ocup = true; try { return await probar_(); } finally { ocup = false; } };
+  const probar_ = async () => {
     if (pin.length < min) return ($("lgMsg").textContent = `El PIN tiene al menos ${min} dígitos.`);
     $("lgMsg").textContent = "Verificando…"; const r = await verificar(u, pin);
     if (r === true) return alOk(u);
@@ -2910,7 +2946,7 @@ function teclado(u, { alOk, volver, titulo, modal }) {
   $("kVol").onclick = volver;
 }
 function entrar(u) {
-  U = u; try { localStorage.setItem(LSS, JSON.stringify({ id: u.id, t: ahoraISO() })); } catch (e) {}
+  U = u; try { localStorage.setItem(LSS, JSON.stringify({ id: u.id, t: window.__sesT || ahoraISO() })); } catch (e) {} window.__sesT = "";
   document.body.classList.remove("bloq"); LG.classList.remove("modal"); LG.innerHTML = ""; LG.onkeydown = null;
   document.body.classList.toggle("es-admin", esAdmin()); pintarSesion(); pintar();
 }
@@ -2932,7 +2968,7 @@ setInterval(pintarHero, 30000);
 function pedirAdmin(motivo, cb) {
   if (esAdmin()) return cb(U);
   if (Date.now() < elevHasta && elevPor) return cb(elevPor);
-  const adms = usuarios.filter((u) => u.activo && u.rol === "admin");
+  const adms = usuarios.filter((u) => u.activo && u.rol === "admin"); if (!adms.length) return autorizarLejos(motivo, cb);
   const cerrar = () => { LG.classList.remove("modal"); LG.innerHTML = ""; LG.onkeydown = null; };
   const pedir = (a) => { LG.classList.add("modal"); teclado(a, { modal: true, titulo: "AUTORIZACIÓN DE ADMINISTRADOR · " + motivo.toUpperCase(), volver: cerrar,
     alOk: (adm) => { cerrar(); elevHasta = Date.now() + 90000; elevPor = adm; auditar("autorizacion", `${adm.nombre} autorizó: ${motivo} (solicitado por ${U.nombre})`, adm); cb(adm); } }); };
@@ -2964,6 +3000,38 @@ guardarDatosProducto = ((o) => (key) => { const f = o(key); return () => pedirAd
   if (datos.duplicados.length > nd && U) { const ev = datos.duplicados[datos.duplicados.length - 1]; ev.por = U.nombre; guardar(); }
   return r; }; }
 
+/* --- v48: autorización a distancia. El teléfono de un operador invitado no lleva el PIN del administrador: muestra un número,
+   el administrador lo escribe en SU teléfono, ve qué está autorizando y dicta un código de 6 dígitos que sirve una sola vez. Funciona sin señal. --- */
+const LSEQ = "agroscan.prueba.equipo.v1";
+const ACC = ["Otra acción", "Vaciar prueba", "Corregir peso", "Guardar caja repetida", "Fecha de vencimiento", "Clasificar producto", "Clasificar productos", "Agregar producto", "Crear producto", "Editar producto", "Editar nombre de producto", "Editar marca", "Asignar líneas", "Editar proveedor", "Importar catálogo", "Cambiar logo", "Cambiar logo de marca", "Quitar foto", "Quitar la factura", "Restaurar respaldo", "Quitar producto en espera", "Configurar vencimientos", "Asignar línea", "Crear línea", "Editar línea", "Crear proveedor"];
+const equipo = () => { try { const e = JSON.parse(localStorage.getItem(LSEQ) || "null"); return e && e.k ? e : null; } catch (e) { return null; } };
+function crearEquipo() { let e = equipo(); if (!e) { e = { k: nuevaSal() + nuevaSal(), por: U ? U.nombre : "" }; if (!poner(LSEQ, () => e)) avisarLleno(); } return e; }
+const codLejos = (k, reto) => { const h = sha256(new TextEncoder().encode(`${k}|${reto}|${k}`)); return String((((h[0] << 24) | (h[1] << 16) | (h[2] << 8) | h[3]) >>> 0) % 1000000).padStart(6, "0"); };
+const fmtReto = (r) => r.slice(0, 4) + " " + r.slice(4);
+let lejos = null;
+function autorizarLejos(motivo, cb) {
+  if (lejos && lejos.m === motivo && Date.now() < lejos.h) return cb(lejos.adm);
+  const eq = equipo(), cerrar = () => { LG.classList.remove("modal"); LG.innerHTML = ""; LG.onkeydown = null; }; LG.classList.add("modal");
+  const cab = `<div style="font-size:12px;font-weight:800;letter-spacing:1.2px;color:#9fbde3">AUTORIZACIÓN · ${esc(motivo.toUpperCase())}</div>`;
+  if (!eq) { LG.innerHTML = `<div class="lg"><div class="lg-caja">${cab}<p class="lg-sub" style="margin:10px 0 16px">Este teléfono se invitó con una versión anterior y todavía no puede pedir autorización. Pida al administrador que le envíe <b>una invitación nueva</b>: no se borra nada.</p><button class="lg-btn" id="aCan">ENTENDIDO</button></div></div>`; $("aCan").onclick = cerrar; return; }
+  const na = new Uint32Array(1); crypto.getRandomValues(na); const reto = String(Math.max(0, ACC.indexOf(motivo))).padStart(2, "0") + String(na[0] % 1000000).padStart(6, "0"), hasta = Date.now() + 15 * 60000; let malos = 0;
+  LG.innerHTML = `<div class="lg"><div class="lg-caja">${cab}<p class="lg-sub" style="margin:10px 0 8px">1. Dicte este número ${eq.por ? `a <b>${esc(eq.por)}</b>` : "al administrador"}:</p><div class="rec-cod" id="ljR">${fmtReto(reto)}</div>
+    <p class="lg-sub" style="margin:12px 0 4px">En su teléfono: menú → <b>Autorizar operador</b>.</p><form class="lg-f" id="ljF"><label><span>2. Escriba el código que le responda</span><input id="ljC" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" autocomplete="off" placeholder="6 dígitos"></label><div class="lg-msg" id="lgMsg"></div><button class="lg-btn">AUTORIZAR</button></form>
+    <button class="lg-btn lg-btn2" id="aCan" style="margin-top:10px">CANCELAR</button></div></div>`;
+  $("aCan").onclick = cerrar;
+  $("ljF").onsubmit = (e) => { e.preventDefault(); const c = $("ljC").value.replace(/\D/g, ""); if (c.length !== 6) return ($("lgMsg").textContent = "El código tiene 6 dígitos.");
+    if (malos >= 5 || Date.now() > hasta) { autorizarLejos(motivo, cb); $("lgMsg").textContent = "El número anterior venció. Dicte este nuevo."; return; }
+    if (c !== codLejos(eq.k, reto)) { malos++; return ($("lgMsg").textContent = `Código incorrecto. Le quedan ${5 - malos} intentos con este número.`); }
+    const adm = { id: "a-distancia", nombre: `${eq.por || "Administrador"} (a distancia)`, rol: "admin" }; cerrar(); lejos = { m: motivo, h: Date.now() + 180000, adm }; auditar("autorizacion", `Autorización a distancia: ${motivo} (solicitado por ${U ? U.nombre : "—"})`, adm); cb(adm); };
+}
+/* lado del administrador */
+function hojaAutorizar() {
+  const e = equipo(); if (!e) return mostrar("info", "AÚN NO HAY OPERADORES CONECTADOS", "<p>Envíe primero una invitación desde <b>Invitar operador</b>. Desde esta versión, ese teléfono podrá pedirle autorización a distancia.</p>");
+  abrirHoja({ color: "var(--ac)", icono: ic("check"), titulo: "Autorizar operador", sub: "Sin compartir su PIN · funciona sin señal", cuerpo: `<label class="campo" style="margin-top:0"><span>Número que le dicta el operador</span><input type="text" id="auR" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="8 dígitos" style="font-weight:800;letter-spacing:.1em"></label><div id="auO"></div>`, botones: [{ t: "CERRAR" }] });
+  $("auR").oninput = () => { const v = $("auR").value.replace(/\D/g, ""), o = $("auO"); if (v.length !== 8) { o.innerHTML = ""; return; } const a = ACC[+v.slice(0, 2)]; if (!a) { o.innerHTML = `<div class="h-aviso rj">Ese número no es válido. Pida que se lo repitan.</div>`; return; }
+    o.innerHTML = `<div class="h-aviso">Va a autorizar: <b>${esc(a)}</b>. Si no corresponde, no entregue el código.</div><div class="sec">Dicte este código</div><div class="rec-cod" id="auC">${codLejos(e.k, v).replace(/(...)/, "$1 ")}</div><p class="nota">Sirve solo para ese número y una acción.</p>`; hojaSucia = false; };
+}
+
 /* --- corrección de peso (solo administrador, con motivo y registro inmutable) --- */
 const MOTIVOS = ["Repesaje en báscula", "Etiqueta dañada o ilegible", "Error de lectura", "Diferencia con guía", "Otro"];
 function hojaCorregir(id, adm, err = "", v = {}) {
@@ -2975,8 +3043,8 @@ function hojaCorregir(id, adm, err = "", v = {}) {
       <label class="campo"><span>Detalle (obligatorio)</span><input type="text" id="cDet" maxlength="120" autocomplete="off" value="${esc(v.det ?? "")}" placeholder="Ej.: báscula N°2 marcó 17,52"></label>
       ${err ? `<div class="h-aviso rj" style="margin-top:10px">${err}</div>` : ""}<p class="nota">El peso de la etiqueta no se borra: queda guardado junto a cada corrección y sale en el Excel.</p>`,
     botones: [{ t: "GUARDAR CORRECCIÓN", cls: "verde", fn: () => {
-      const s = $("cKg").value.trim().replace(/\s/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", "."), mot = $("cMot").value, det = $("cDet").value.trim(), val = { kg: $("cKg").value, mot, det };
-      const n = parseFloat(s); if (!/^\d+(\.\d{1,3})?$/.test(s) || !(n >= 0.05 && n <= 80)) return hojaCorregir(id, adm, "Escriba un peso válido entre 0,05 y 80 kg (hasta 3 decimales).", val);
+      const s = $("cKg").value.trim().replace(/\s/g, "").replace(/^(.*),/, (m, a) => a.replace(/\./g, "") + "."), mot = $("cMot").value, det = $("cDet").value.trim(), val = { kg: $("cKg").value, mot, det };
+      const n = parseFloat(s); if (!/^\d+(\.\d{1,3})?$/.test(s) || !(n >= 0.05 && n <= 80)) return hojaCorregir(id, adm, "Escriba un peso entre 0,05 y 80 kg, con hasta 3 decimales. Ejemplo: 17,480.", val);
       const g = Math.round(n * 1000); if (g === x.gramos) return hojaCorregir(id, adm, "El peso nuevo es igual al actual.", val);
       if (det.length < 3) return hojaCorregir(id, adm, "Escriba el detalle de la corrección.", val);
       if (x.gramosEtq == null) { x.gramosEtq = x.gramos; x.decEtq = x.dec; }
@@ -3047,7 +3115,9 @@ $("uChip").onclick = () => abrirHoja({ foco: false, color: "var(--ac)", icono: `
   if (!usuarios.length) return pantallaInicial();
   let s = null; try { s = JSON.parse(localStorage.getItem(LSS) || "null"); } catch (e) {}
   const u = s && usuarios.find((x) => x.id === s.id && x.activo);
-  if (u) entrar(u); else elegirUsuario();
+  /* v48: la sesión vence de verdad a las 12 horas; antes cada vez que se abría la app partía de cero */
+  const vencida = u && !(Date.now() - Date.parse(s.t) < 12 * 3600 * 1000);
+  if (u && !vencida) { window.__sesT = s.t; entrar(u); } else { window.__sesV = !!vencida; if (vencida) localStorage.removeItem(LSS); elegirUsuario(); }
 })();
 
 
@@ -3056,8 +3126,8 @@ $("uChip").onclick = () => abrirHoja({ foco: false, color: "var(--ac)", icono: `
    o la fecha impresa en la etiqueta si el administrador la ingresa para esa caja. */
 const LSV = "agroscan.prueba.venc.v1";
 let VC = { aviso: 10, critico: 3, porMarca: {}, porProducto: {}, notif: false };
-try { VC = Object.assign(VC, JSON.parse(localStorage.getItem(LSV) || "{}")); } catch (e) {}
-const gVC = () => { try { localStorage.setItem(LSV, JSON.stringify(VC)); } catch (e) {} };
+VC = Object.assign(VC, leerLS(LSV, {}));
+const gVC = () => { ponerAv(LSV, () => VC); };
 const DIA = 864e5, utc = (iso) => { const [y, m, d] = iso.split("-").map(Number); return Date.UTC(y, m - 1, d); };
 const hoyUTC = () => { const d = new Date(); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); };
 const isoDe = (ms) => new Date(ms).toISOString().slice(0, 10);
@@ -3069,7 +3139,7 @@ const EST = {
   sin: { n: "Sin vida útil", c: "#5f7089", bg: "#eef1f5", tx: "#52627a", o: 4 },
 };
 /* v44: va aquí arriba porque los vencimientos se calculan apenas abre la app */
-const LSVA = "agroscan.prueba.vidaap.v1"; let VA = {}; try { VA = JSON.parse(localStorage.getItem(LSVA) || "{}"); } catch (e) {}
+const LSVA = "agroscan.prueba.vidaap.v1"; let VA = leerLS(LSVA, {});
 let _apr = null, _aprT = 0; const diasEntre = (a, b) => Math.round((utc(b) - utc(a)) / DIA);
 function vidaAprendida(k) {
   if (VA[k]) return VA[k].d;
@@ -3215,9 +3285,9 @@ setInterval(() => { pintarBanner(); if (vistaActual === "venc") pintarVenc(); },
 /* ================================================================ PROVEEDORES (catálogo propio, editable por el administrador) */
 const LSP = "agroscan.prueba.provs.v1", LSPM = "agroscan.prueba.provmap.v1";
 let PROVS = null, provMap = {};
-try { PROVS = JSON.parse(localStorage.getItem(LSP) || "null"); } catch (e) {}
-try { provMap = JSON.parse(localStorage.getItem(LSPM) || "{}"); } catch (e) {}
-function gProv() { try { localStorage.setItem(LSP, JSON.stringify(PROVS)); localStorage.setItem(LSPM, JSON.stringify(provMap)); } catch (e) {} }
+PROVS = leerLS(LSP, null);
+provMap = leerLS(LSPM, {});
+function gProv() { ponerAv(LSP, () => PROVS); ponerAv(LSPM, () => provMap); }
 if (!PROVS) { /* migración: las marcas marcadas como Agrosuper pasan al proveedor Agrosuper */
   PROVS = { agrosuper: { n: "Agrosuper", logo: LOGOS.AGRO || "", c: "#1c5ea8", rut: "", contacto: "", tel: "", email: "" } };
   if (!Object.keys(provMap).length) { AGRO_SERIES.forEach((s) => (provMap[s] = "agrosuper")); Object.entries(marcasX).forEach(([s, m]) => { if (m.agro) provMap[s] = "agrosuper"; }); }
@@ -3372,7 +3442,7 @@ const verTxt = (x) => { const v = x.ver; return !v ? ["Sin verificar", ""] : v.e
 
 
 /* ================================================================ RESPALDO: copia completa de la app en un archivo, para guardar, compartir y restaurar */
-const LSRP = "agroscan.prueba.resp.v1", PREF = "agroscan.prueba.", EXCL = [LSS, LSRP];
+const LSRP = "agroscan.prueba.resp.v1", PREF = "agroscan.prueba.", LSRE = "agroscan.prueba.reset.v1", EXCL = [LSS, LSRP, LSRE];
 let RP = {}; try { RP = JSON.parse(localStorage.getItem(LSRP) || "{}"); } catch (e) {}
 const ICR = `<svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2"/><ellipse cx="12" cy="4" rx="0" ry="0"/></svg>`;
 const ICS = `<svg class="i" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>`;
@@ -3380,25 +3450,38 @@ const blobAUrl = (b) => new Promise((ok) => { const r = new FileReader(); r.onlo
 async function armarRespaldo(conFotos) {
   const claves = {};
   for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!k.startsWith(PREF) || EXCL.includes(k) || k.startsWith(PREF + "vaviso")) continue; claves[k] = localStorage.getItem(k); }
+  /* v48: manda lo que está en pantalla, aunque no haya cabido en el teléfono */
+  for (const [k, v] of Object.entries(vivos())) claves[k] = JSON.stringify(v);
   /* los PIN nunca salen del teléfono: se respaldan nombres y roles, no las claves */
   if (claves[LSU]) claves[LSU] = JSON.stringify(JSON.parse(claves[LSU]).map(({ sal, hash, iter, fallos, bloqHasta, ...u }) => u));
-  const fotos = {};
-  if (conFotos) for (const x of datos.lecturas) if (x.foto) { const b = await idbOp("readonly", (s) => s.get(x.id)); if (b) { const u = await blobAUrl(b); if (u) fotos[x.id] = u; } }
+  const fotos = {}; let sinF = 0;
+  if (conFotos) for (const x of datos.lecturas) if (x.foto) { const b = await idbOp("readonly", (s) => s.get(x.id)), u = b && (await blobAUrl(b)); if (u) fotos[x.id] = u; else sinF++; }
   const cuerpo = JSON.stringify(claves);
-  return { app: "AGROSCAN", tipo: "respaldo", formato: 1, creado: ahoraISO(), por: U ? U.nombre : "", guia: datos.guia, resumen: { cajas: datos.lecturas.length, kg: datos.lecturas.reduce((a, x) => a + x.gramos, 0) / 1000, repetidas: datos.duplicados.length, usuarios: usuarios.length, proveedores: Object.keys(PROVS).length, fotos: Object.keys(fotos).length },
+  return { app: "AGROSCAN", tipo: "respaldo", formato: 1, creado: ahoraISO(), por: U ? U.nombre : "", guia: datos.guia, resumen: { cajas: datos.lecturas.length, kg: datos.lecturas.reduce((a, x) => a + x.gramos, 0) / 1000, repetidas: datos.duplicados.length, usuarios: usuarios.length, proveedores: Object.keys(PROVS).length, fotos: Object.keys(fotos).length, fotosFaltan: sinF },
     huella: hex(sha256(new TextEncoder().encode(cuerpo))), claves, fotos };
 }
 const nombreResp = () => { const d = new Date(), p = (n) => String(n).padStart(2, "0"); return `agroscan_respaldo_${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.json`; };
-async function crearRespaldo(modo, conFotos) {
+/* v48: el respaldo se anota solo cuando la persona confirma que lo vio guardado. Cancelar el envío ya no cuenta como respaldo.
+   op.alSi: qué hacer después de confirmar (vaciar, reemplazar) · op.txtSi: texto del botón · op.sufijo: nombre del archivo */
+async function crearRespaldo(modo, conFotos, op = {}) {
   mostrar("info", "PREPARANDO RESPALDO…", "<p>Reuniendo cajas, catálogo, proveedores y configuración.</p>");
-  const r = await armarRespaldo(conFotos), blob = new Blob([JSON.stringify(r)], { type: "application/json" }), nom = nombreResp();
-  RP = { t: r.creado, n: r.resumen.cajas, kb: Math.round(blob.size / 1024), por: r.por }; try { localStorage.setItem(LSRP, JSON.stringify(RP)); } catch (e) {}
-  auditar("respaldo", `Creó un respaldo (${r.resumen.cajas} cajas${conFotos ? `, ${r.resumen.fotos} fotos` : ""}, ${RP.kb} KB)`);
-  let compartido = false;
-  if (modo !== "descargar") { try { const f = new File([blob], nom, { type: "application/json" }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: modo === "correo" ? `Respaldo AGROSCAN ${fFecha(r.creado.slice(0, 10))}` : "Respaldo AGROSCAN", text: `Respaldo AGROSCAN · ${r.resumen.cajas} cajas · ${kgf(r.resumen.kg * 1000, 1)} kg · ${fFecha(r.creado.slice(0, 10))}. Para recuperarlo: AGROSCAN › Respaldo › Restaurar desde archivo.` }); compartido = true; } } catch (e) { if (e && e.name === "AbortError") compartido = true; } }
-  if (!compartido) { descargar(blob, nom); if (modo === "correo") setTimeout(() => abrirCorreoResp(nom, r), 600); if (modo === "drive") setTimeout(() => mostrar("info", "ARCHIVO DESCARGADO", `<p>Este navegador no permite enviar directo a Drive. El archivo <b>${esc(nom)}</b> quedó en <b>Descargas</b>: ábralo desde la app Google Drive con «+ › Subir».</p>`), 600); return; }
-  cerrarHoja(); pintarResp();
-  mostrar("ok", "RESPALDO LISTO", `<p><b>${esc(nom)}</b><br>${r.resumen.cajas} cajas · ${kgf(r.resumen.kg * 1000, 1)} kg · ${RP.kb} KB${conFotos ? ` · ${r.resumen.fotos} fotos` : ""}</p><p class="nota">Guárdelo fuera del teléfono (correo, Drive o WhatsApp). Los PIN no se incluyen.</p>`);
+  let r, blob; try { r = await armarRespaldo(conFotos); blob = new Blob([JSON.stringify(r)], { type: "application/json" }); }
+  catch (e) { return mostrar("aviso", "NO SE CREÓ EL RESPALDO", `<p>${op.alSi ? "No se cambió nada. " : ""}Pruebe sin fotos o libere espacio en el teléfono.</p>`); }
+  const nom = op.sufijo ? nombreResp().replace("respaldo", op.sufijo) : nombreResp(), tx = `${r.resumen.cajas} caja${r.resumen.cajas === 1 ? "" : "s"} · ${kgf(r.resumen.kg * 1000, 1)} kg`;
+  let est = "bajado";
+  if (modo !== "descargar") { try { const f = new File([blob], nom, { type: "application/json" }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: modo === "correo" ? `Respaldo AGROSCAN ${fFecha(r.creado.slice(0, 10))}` : "Respaldo AGROSCAN", text: `Respaldo AGROSCAN · ${tx} · ${fFecha(r.creado.slice(0, 10))}. Para recuperarlo: AGROSCAN › Respaldo › Restaurar desde archivo.` }); est = "enviado"; } } catch (e) { if (e && e.name === "AbortError") est = "cancelado"; } }
+  const otra = (m) => () => crearRespaldo(m, conFotos, op);
+  if (est === "cancelado") return abrirHoja({ fijo: true, color: "#b54708", icono: ic("alert"), titulo: "NO SE ENVIÓ EL RESPALDO", sub: op.alSi ? "No se cambió nada" : "Se canceló antes de guardarlo", cuerpo: `<p>Sus ${r.resumen.cajas} cajas siguen en el teléfono, pero <b>esta copia no quedó guardada</b> en ninguna parte.</p>`,
+    botones: [{ t: "INTENTAR DE NUEVO", cls: "verde", fn: otra(modo) }, { t: "DESCARGAR AL TELÉFONO", fn: otra("descargar") }, { t: "CANCELAR" }] });
+  if (est === "bajado") descargar(blob, nom);
+  const donde = est === "enviado" ? "Revise que aparezca en Drive, el correo o donde lo envió." : "Baje la barra de notificaciones, o abra <b>Archivos › Descargas</b>, y busque ese nombre.";
+  const preguntar = () => abrirHoja({ fijo: true, color: "var(--ac)", icono: ICS, titulo: "¿QUEDÓ GUARDADO?", sub: tx,
+    cuerpo: `<p style="margin-top:0"><b style="overflow-wrap:anywhere">${esc(nom)}</b></p><p>${donde}</p>${modo === "drive" && est === "bajado" ? "<p>Después súbalo desde la app Google Drive con «+ › Subir».</p>" : ""}${r.resumen.fotosFaltan ? `<div class="h-aviso rj">${r.resumen.fotosFaltan} foto${r.resumen.fotosFaltan === 1 ? "" : "s"} no se pudieron leer y no van en el archivo. Las cajas sí van.</div>` : ""}<p class="nota">La app no puede ver sus archivos: por eso se lo pregunta. Los PIN no se incluyen.</p>`,
+    botones: [...(modo === "correo" && est === "bajado" ? [{ t: "ABRIR EL CORREO", fn: () => { abrirCorreoResp(nom, r); setTimeout(preguntar, 1500); } }] : []),
+      { t: op.txtSi || "SÍ, LO VI GUARDADO", cls: op.alSi ? "rojo" : "verde", fn: () => { RP = { t: r.creado, n: r.resumen.cajas, kb: Math.round(blob.size / 1024), por: r.por }; poner(LSRP, () => RP); Object.keys(localStorage).forEach((k) => k.startsWith("agroscan.danado.") && localStorage.removeItem(k));
+        auditar("respaldo", `Creó un respaldo (${tx}${conFotos ? `, ${r.resumen.fotos} fotos` : ""}, ${RP.kb} KB)`); pintarResp(); if (op.alSi) return op.alSi(r); mostrar("ok", "RESPALDO CONFIRMADO", `<p>${tx}. Quedó anotado con fecha y hora.</p>`); } },
+      { t: "NO LO VEO · REPETIR", fn: otra(modo) }, { t: op.alSi ? "CANCELAR · NO CAMBIAR NADA" : "DESPUÉS LO REVISO" }] });
+  preguntar();
 }
 function hojaRespaldo() {
   const fotos = datos.lecturas.filter((x) => x.foto).length;
@@ -3426,27 +3509,32 @@ function hojaRestaurar(r, nom, integro) {
     botones: [{ t: "RESTAURAR", cls: integro ? "verde" : "rojo", fn: () => restaurar(r, ($("hoja").querySelector('input[name="rpM"]:checked') || {}).value || "combinar") }, { t: "CANCELAR" }] });
 }
 const unirPor = (a, b, key) => { const m = new Map(a.map((x) => [key(x), x])); for (const x of b) if (!m.has(key(x))) m.set(key(x), x); return [...m.values()]; };
-async function restaurar(r, modo) {
+/* v48: se escribe todo o no se cambia nada (antes borraba primero y, si no cabía, se perdía lo que había) */
+function aplicarClaves(out, borrar) {
+  const mias = () => Object.keys(localStorage).filter((k) => k.startsWith(PREF) && !EXCL.includes(k)), antes = {}; mias().forEach((k) => (antes[k] = localStorage.getItem(k)));
+  try { if (borrar) mias().forEach((k) => k !== LSU && localStorage.removeItem(k)); else Object.keys(out).forEach((k) => localStorage.removeItem(k)); for (const [k, v] of Object.entries(out)) localStorage.setItem(k, v); window.__congelado = true; return true; }
+  catch (e) { mias().forEach((k) => localStorage.removeItem(k)); for (const [k, v] of Object.entries(antes)) localStorage.setItem(k, v); return false; }
+}
+async function restaurar(r, modo, copiado) {
   const C = r.claves, local = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || d); } catch (e) { return JSON.parse(d); } }, rem = (k, d) => { try { return JSON.parse(C[k] || d); } catch (e) { return JSON.parse(d); } };
-  if (modo === "reemplazar") { const previo = await armarRespaldo(true); descargar(new Blob([JSON.stringify(previo)], { type: "application/json" }), nombreResp().replace("respaldo", "antes_de_restaurar")); }
+  if (modo === "reemplazar" && !copiado && datos.lecturas.length) return crearRespaldo("descargar", true, { sufijo: "antes_de_restaurar", txtSi: "SÍ, LO VI · REEMPLAZAR AHORA", alSi: () => restaurar(r, modo, true) });
   /* auditoría v37: al combinar, los objetos anidados (líneas y sus asignaciones, vencimientos por marca/producto) se mezclan por clave; antes el del teléfono tapaba entero al del respaldo */
   const esObj = (o) => o && typeof o === "object" && !Array.isArray(o);
   const mezclaObj = (rem0, loc) => { const r = Object.assign({}, rem0, loc); for (const k of Object.keys(rem0)) if (esObj(rem0[k]) && esObj(loc[k])) r[k] = Object.assign({}, rem0[k], loc[k]); return r; };
   /* usuarios: se conservan los locales (con su PIN); los nuevos llegan desactivados y sin PIN */
   const uL = local(LSU, "[]"), uR = rem(LSU, "[]"), nuevos = uR.filter((u) => !uL.some((x) => x.id === u.id || normT(x.nombre) === normT(u.nombre))).map((u) => ({ ...u, activo: false, sinPin: true }));
-  const out = {}; let omitidas = 0;
+  const out = {}; let omitidas = 0, facLocal = 0, sinF = 0;
   if (modo === "reemplazar") { for (const k of Object.keys(C)) if (k !== LSU) out[k] = C[k]; }
   else {
     for (const k of Object.keys(C)) { if (k === LSU) continue;
-      if (k === LS) { const a = local(LS, "{}"), b = rem(LS, "{}"); const ya = new Set((a.lecturas || []).map((x) => x.id)), claves0 = new Set((a.lecturas || []).map((x) => x.clave)); const add = (b.lecturas || []).filter((x) => !ya.has(x.id) && (x.obs || !claves0.has(x.clave))); omitidas = (b.lecturas || []).filter((x) => !ya.has(x.id)).length - add.length; a.lecturas = (a.lecturas || []).concat(add); a.lecturas.sort((x, y) => x.t.localeCompare(y.t)); a.duplicados = unirPor(a.duplicados || [], b.duplicados || [], (x) => x.t + x.clave); a.auditoria = unirPor(a.auditoria || [], b.auditoria || [], (x) => x.t + x.detalle); a.guia = a.guia || b.guia; out[k] = JSON.stringify(a); }
+      if (k === LS) { const a = local(LS, "{}"), b = rem(LS, "{}"); const ya = new Set((a.lecturas || []).map((x) => x.id)), claves0 = new Set((a.lecturas || []).map((x) => x.clave)); const add = (b.lecturas || []).filter((x) => !ya.has(x.id) && (x.obs || !claves0.has(x.clave))); omitidas = (b.lecturas || []).filter((x) => !ya.has(x.id)).length - add.length; a.lecturas = (a.lecturas || []).concat(add); a.lecturas.sort((x, y) => x.t.localeCompare(y.t)); a.duplicados = unirPor(a.duplicados || [], b.duplicados || [], (x) => x.t + x.clave); a.auditoria = unirPor(a.auditoria || [], b.auditoria || [], (x) => x.t + x.detalle); if ((a.lecturas || []).length === add.length && b.guia) a.guia = b.guia; a.guia = a.guia || b.guia; if (!a.factura && b.factura) a.factura = b.factura; else if (a.factura && b.factura && JSON.stringify(a.factura.lineas) !== JSON.stringify(b.factura.lineas)) facLocal = 1; out[k] = JSON.stringify(a); }
       else { const a = local(k, "null"), b = rem(k, "null"); out[k] = a && b && typeof a === "object" && !Array.isArray(a) ? JSON.stringify(mezclaObj(b, a)) : localStorage.getItem(k) ?? C[k]; } }
   }
   out[LSU] = JSON.stringify(uL.concat(nuevos));
-  try { if (modo === "reemplazar") for (const k of Object.keys(localStorage)) if (k.startsWith(PREF) && !EXCL.includes(k) && k !== LSU) localStorage.removeItem(k); for (const [k, v] of Object.entries(out)) localStorage.setItem(k, v); }
-  catch (e) { return mostrar("aviso", "NO SE PUDO RESTAURAR", "<p>El teléfono no tiene espacio suficiente. Pruebe sin fotos o libere espacio.</p>"); }
-  let nf = 0; for (const [id, u] of Object.entries(r.fotos || {})) { try { const b = await (await fetch(u)).blob(); if (await fotoPut(id, b)) nf++; } catch (e) {} }
-  const d2 = JSON.parse(localStorage.getItem(LS) || "{}"); d2.auditoria = (d2.auditoria || []).concat([{ t: ahoraISO(), tipo: "respaldo", por: U ? U.nombre : "—", porId: U ? U.id : null, detalle: `Restauró respaldo del ${fmtHora(r.creado)} (${modo}, ${nf} fotos, ${omitidas} cajas ya existentes, ${nuevos.length} usuarios nuevos)` }]); localStorage.setItem(LS, JSON.stringify(d2));
-  sessionStorage.setItem("agroscan.restaurado", JSON.stringify({ modo, n: (d2.lecturas || []).length, nu: nuevos.length, om: omitidas })); location.reload();
+  if (!aplicarClaves(out, modo === "reemplazar")) return mostrar("aviso", "NO SE PUDO RESTAURAR", "<p>El teléfono no tiene espacio suficiente. <b>No se cambió nada:</b> sus cajas y productos siguen igual.</p>");
+  let nf = 0; for (const [id, u] of Object.entries(r.fotos || {})) { try { const b = await (await fetch(u)).blob(); if (await fotoPut(id, b)) nf++; else sinF++; } catch (e) { sinF++; } }
+  const d2 = JSON.parse(localStorage.getItem(LS) || "{}"); d2.auditoria = (d2.auditoria || []).concat([{ t: ahoraISO(), tipo: "respaldo", por: U ? U.nombre : "—", porId: U ? U.id : null, detalle: `Restauró respaldo del ${fmtHora(r.creado)} (${modo}, ${nf} fotos, ${omitidas} cajas ya existentes, ${nuevos.length} usuarios nuevos)` }]); try { localStorage.setItem(LS, JSON.stringify(d2)); } catch (e) {}
+  sessionStorage.setItem("agroscan.restaurado", JSON.stringify({ modo, n: (d2.lecturas || []).length, nu: nuevos.length, om: omitidas, sf: sinF, fl: facLocal })); location.reload();
 }
 /* usuarios restaurados sin PIN: al activarlos se pide primero el PIN */
 { const _h = hojaUsuarios; hojaUsuarios = function () { _h(); $("hoja").querySelectorAll("[data-act]").forEach((b) => { const u = usuarios.find((x) => x.id === b.dataset.act); if (u && u.sinPin) { b.textContent = "Asignar PIN"; b.onclick = () => hojaPin(u); } }); }; }
@@ -3458,21 +3546,22 @@ exp1.insertAdjacentHTML("afterend", `<div class="card rp-card" id="rpCard"></div
 $("sbExp").insertAdjacentHTML("afterend", `<button class="sb-i" id="sbResp">${ICS}<span class="tx">Respaldo</span></button>`);
 $("sbResp").onclick = () => { sbAbrir(false); hojaRespaldo(); };
 function pintarResp() {
-  const L = datos.lecturas.length, dias = RP.t ? (Date.now() - new Date(RP.t)) / 864e5 : null, nuevas = L - (RP.n || 0), atrasado = L && (!RP.t || (nuevas > 0 && dias > 1));
+  const L = datos.lecturas.length, dias = RP.t ? (Date.now() - new Date(RP.t)) / 864e5 : null, nuevas = L - (RP.n || 0), atrasado = L && (!RP.t || (nuevas > 0 && dias > 1)), uso = usoLS();
   $("rpCard").innerHTML = `<div class="rp-h"><span class="rp-ic ${atrasado ? "warn" : ""}">${ICS}</span><div><b>Respaldo de la app</b><small>${RP.t ? `Último: ${hace(RP.t)} · ${RP.n} cajas · ${RP.kb} KB` : "Nunca se ha respaldado este teléfono"}${RP.t && nuevas > 0 ? ` · <b style="color:#b5530f">${nuevas} cajas nuevas sin respaldar</b>` : ""}</small></div></div>
-    <div class="rp-b"><button class="btn verde" id="rpYa">${ICS}RESPALDAR AHORA</button><button class="btn" id="rpRes">RESTAURAR</button></div>
+    ${uso > 0.75 ? `<div class="h-aviso ${uso > 0.9 ? "rj" : ""}" style="margin:0 0 10px">Espacio de la app usado: <b>${Math.min(100, Math.round(uso * 100))}%</b>. Respalde y vacíe la recepción anterior antes de que se llene.</div>` : ""}<div class="rp-b"><button class="btn verde" id="rpYa">${ICS}RESPALDAR AHORA</button><button class="btn" id="rpRes">RESTAURAR</button></div>
     <p class="pie" style="text-align:left;margin:10px 0 0">Los datos viven solo en este teléfono: si se pierde, se borra el navegador o se cambia de equipo, el respaldo es la única copia.</p>`;
   $("rpYa").onclick = hojaRespaldo; $("rpRes").onclick = () => pedirAdmin("Restaurar respaldo", elegirRespaldo);
   const b = $("sbResp"); b.querySelector(".n") && b.querySelector(".n").remove(); if (atrasado) b.insertAdjacentHTML("beforeend", `<span class="n" style="background:#b5530f">!</span>`);
 }
 { const _p = pintar; pintar = function () { _p(); pintarResp(); }; }
 pintarResp();
-{ const s = sessionStorage.getItem("agroscan.restaurado"); if (s) { sessionStorage.removeItem("agroscan.restaurado"); const o = JSON.parse(s); setTimeout(() => mostrar("ok", "RESPALDO RESTAURADO", `<p>Modo: <b>${o.modo === "reemplazar" ? "reemplazar todo" : "combinar"}</b> · ${o.n} cajas en la app.${o.om ? `<br>${o.om} ${o.om === 1 ? "caja" : "cajas"} del respaldo ya estaba${o.om === 1 ? "" : "n"} en este teléfono (mismo código) y no se duplicaron.` : ""}${o.nu ? `<br>${o.nu} ${o.nu === 1 ? "usuario nuevo quedó desactivado" : "usuarios nuevos quedaron desactivados"}: asígneles PIN en Usuarios.` : ""}</p>`), 700); } }
+{ const s = sessionStorage.getItem("agroscan.restaurado"); if (s) { sessionStorage.removeItem("agroscan.restaurado"); const o = JSON.parse(s); setTimeout(() => mostrar("ok", "RESPALDO RESTAURADO", `<p>Modo: <b>${o.modo === "reemplazar" ? "reemplazar todo" : "combinar"}</b> · ${o.n} cajas en la app.${o.om ? `<br>${o.om} ${o.om === 1 ? "caja" : "cajas"} del respaldo ya estaba${o.om === 1 ? "" : "n"} en este teléfono (mismo código) y no se duplicaron.` : ""}${o.nu ? `<br>${o.nu} ${o.nu === 1 ? "usuario nuevo quedó desactivado" : "usuarios nuevos quedaron desactivados"}: asígneles PIN en Usuarios.` : ""}${o.sf ? `<br><b>${o.sf} foto${o.sf === 1 ? "" : "s"} no se pudieron guardar</b> por falta de espacio.` : ""}${o.fl ? "<br>Se mantuvo la factura de este teléfono; la del respaldo era distinta." : ""}</p>`), 700); } }
 
 
 /* ================================================================ CÓDIGO DE CONFIGURACIÓN: deja listo otro teléfono con el catálogo y su usuario */
-const CFG_CLAVES = [LSC, LSR, LSK, LSL, LSP, LSPM, LSV, LSA, LSM, "agroscan.prueba.lineas.v1", "agroscan.prueba.mapa.v1", "agroscan.prueba.pend.v1"], CFG_HORAS = 72;
+const CFG_CLAVES = [LSC, LSR, LSK, LSL, LSP, LSPM, LSV, LSA, LSM, "agroscan.prueba.lineas.v1", "agroscan.prueba.mapa.v1", "agroscan.prueba.pend.v1", LSEQ], CFG_HORAS = 72;
 function armarConfig(opId) {
+  crearEquipo();
   const claves = {}; for (const k of CFG_CLAVES) { const v = localStorage.getItem(k); if (v != null) claves[k] = v; }
   /* solo viajan los administradores activos (para autorizar en ese teléfono) y el operador elegido */
   const us = usuarios.filter((u) => u.activo && (u.rol === "admin" || u.id === opId)).map(({ fallos, bloqHasta, ...u }) => u);
@@ -3485,7 +3574,7 @@ async function enviarConfig(opId, modo) {
   const nom = `agroscan_config_${slug}_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}.json`, blob = new Blob([JSON.stringify(r)], { type: "application/json" });
   auditar("usuario", `Generó código de configuración para ${r.para} (vence en ${CFG_HORAS} h)`);
   let ok = false;
-  if (modo === "compartir") { try { const f = new File([blob], nom, { type: "application/json" }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: "Configuración AGROSCAN", text: `Abra https://${location.host || "agroscan.avaldiviai.cl"}, toque «Tengo un código de configuración» y elija este archivo.` }); ok = true; } } catch (e) { if (e && e.name === "AbortError") ok = true; } }
+  if (modo === "compartir") { try { const f = new File([blob], nom, { type: "application/json" }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: "Configuración AGROSCAN", text: `Abra https://${location.host || "agroscan.avaldiviai.cl"}, toque «Tengo un código de configuración» y elija este archivo.` }); ok = true; } } catch (e) { if (e && e.name === "AbortError") return mostrar("aviso", "NO SE ENVIÓ", "<p>Se canceló antes de enviar el archivo. Puede intentarlo de nuevo.</p>"); } }
   if (!ok) descargar(blob, nom);
   mostrar("ok", "CÓDIGO LISTO", `<p>Para <b>${esc(r.para)}</b> · vence en ${CFG_HORAS} horas.</p><ol class="cam-p"><li>En el teléfono nuevo abra <b>${esc(location.host || "agroscan.avaldiviai.cl")}</b>.</li><li>Toque <b>«Tengo un código de configuración»</b> y elija este archivo.</li><li>${esc(r.para)} entra con su PIN.</li></ol><p class="nota">Envíelo solo a esa persona: permite entrar como ${esc(r.para)} en un teléfono nuevo.</p>`);
 }
@@ -3507,10 +3596,15 @@ function validarConfig(r) {
   return "";
 }
 function aplicarConfig(r) {
-  const nuevoTel = !usuarios.length;
-  for (const [k, v] of Object.entries(r.claves)) { if (nuevoTel || localStorage.getItem(k) == null) localStorage.setItem(k, v); else { try { const a = JSON.parse(localStorage.getItem(k)), b = JSON.parse(v); localStorage.setItem(k, a && b && typeof a === "object" && !Array.isArray(a) ? JSON.stringify(Object.assign({}, b, a)) : localStorage.getItem(k)); } catch (e) {} } }
-  const uL = JSON.parse(localStorage.getItem(LSU) || "[]"); for (const u of r.us) if (!uL.some((x) => x.id === u.id)) uL.push({ ...u, activo: true }); localStorage.setItem(LSU, JSON.stringify(uL));
-  const d = JSON.parse(localStorage.getItem(LS) || "{}"); d.auditoria = (d.auditoria || []).concat([{ t: ahoraISO(), tipo: "usuario", por: r.por, porId: null, detalle: `Teléfono configurado con el código de ${r.por} para ${r.para}` }]); localStorage.setItem(LS, JSON.stringify(d));
+  /* v48: en el teléfono de un operador manda lo que envía el administrador (nombres, líneas, vencimientos). Si este teléfono tiene su propio administrador, se respeta lo suyo y solo se agrega lo que falta */
+  const nuevoTel = !usuarios.length, propio = usuarios.some((u) => u.activo && u.rol === "admin"), esObj = (o) => o && typeof o === "object" && !Array.isArray(o), out = {};
+  const unir = (base, gana) => { const m = Object.assign({}, base, gana); for (const k of Object.keys(base)) if (esObj(base[k]) && esObj(gana[k])) m[k] = Object.assign({}, base[k], gana[k]); return m; };
+  for (const [k, v] of Object.entries(r.claves)) { const hay = localStorage.getItem(k); if (nuevoTel || hay == null || (k === LSEQ && !propio)) { out[k] = v; continue; }
+    if (k === LSEQ) continue; let a, b; try { a = JSON.parse(hay); b = JSON.parse(v); } catch (e) { if (!propio) out[k] = v; continue; } if (esObj(a) && esObj(b)) out[k] = JSON.stringify(propio ? unir(b, a) : unir(a, b)); }
+  const uL = usuarios.map((u) => ({ ...u })); for (const u of r.us) { const i = uL.findIndex((x) => x.id === u.id); if (i < 0) uL.push({ ...u, activo: true }); else if (u.hash && (u.pinFecha || "") > (uL[i].pinFecha || "")) uL[i] = { ...uL[i], nombre: u.nombre, sal: u.sal, hash: u.hash, iter: u.iter, pinFecha: u.pinFecha, activo: true, fallos: 0, bloqHasta: 0 }; }
+  out[LSU] = JSON.stringify(uL);
+  out[LS] = JSON.stringify({ ...datos, auditoria: (datos.auditoria || []).concat([{ t: ahoraISO(), tipo: "usuario", por: r.por, porId: null, detalle: `Teléfono configurado con el código de ${r.por} para ${r.para}` }]) });
+  if (!aplicarClaves(out, false)) { bloquear(); LG.innerHTML = `<div class="lg">${marcaLg()}<h1>Falta espacio en el teléfono</h1><p class="lg-sub">No se pudo cargar el catálogo y <b>no se cambió nada</b>. Libere espacio y abra otra vez la invitación.</p><button class="lg-btn lg-btn2" id="cfVol">VOLVER</button>${pieLg}</div>`; $("cfVol").onclick = () => (usuarios.length ? elegirUsuario() : pantallaInicial()); return; }
   localStorage.removeItem(LSS); sessionStorage.setItem("agroscan.config", r.para); location.reload();
 }
 function botonConfigInicial() { const f = $("fIni"); if (!f || $("bCfgIni")) return;
@@ -3521,6 +3615,8 @@ botonConfigInicial();
 { const p = sessionStorage.getItem("agroscan.config"); if (p) { sessionStorage.removeItem("agroscan.config"); setTimeout(() => { const m = $("login").querySelector(".lg-sub"); if (m) m.innerHTML = `<b style="color:#6fd1bf">Teléfono configurado para ${esc(p)}.</b> Elija su usuario e ingrese su PIN.`; }, 50); } }
 /* acceso para el administrador */
 $("sbUsr").insertAdjacentHTML("afterend", `<button class="sb-i solo-admin" id="sbCfg">${ICS}<span class="tx">Configurar teléfono</span></button>`);
+$("sbCfg").insertAdjacentHTML("afterend", `<button class="sb-i solo-admin" id="sbAut">${ic("check")}<span class="tx">Autorizar operador</span></button>`);
+$("sbAut").onclick = () => { sbAbrir(false); if (esAdmin()) hojaAutorizar(); };
 $("sbCfg").onclick = () => { sbAbrir(false); if (esAdmin()) hojaConfigTel(); };
 { const _hu = hojaUsuarios; hojaUsuarios = function () { _hu(); const pie = $("hoja").querySelector(".h-pie"); if (pie && !pie.querySelector("#bCfgU")) { pie.insertAdjacentHTML("afterbegin", `<button class="btn" id="bCfgU">CONFIGURAR OTRO TELÉFONO</button>`); $("bCfgU").onclick = () => { cerrarHoja(); hojaConfigTel(); }; } }; }
 
@@ -3647,8 +3743,9 @@ $("btnCaptura").onclick = async () => {
 
 
 /* ================================================================ VERSIÓN, NOVEDADES Y DERECHOS */
-const APP = { v: "47", fecha: "2026-12-23", titular: "Aníbal Valdivia", sitio: "avaldiviai.cl" };
+const APP = { v: "48", fecha: "2026-12-24", titular: "Aníbal Valdivia", sitio: "avaldiviai.cl" };
 const NOVEDADES = [
+  ["48", "2026-12-24", ["Respaldo: se anota solo cuando usted confirma que lo vio guardado. Si cancela el envío, avisa.", "Vaciar: no borra nada hasta confirmar que el respaldo está. La guía pasa sola a la fecha de hoy.", "Teléfono lleno: avisa en todos los cambios y el respaldo incluye lo último.", "Restaurar: se aplica completo o no cambia nada. «Combinar» recupera también la factura.", "Autorizar operador: el operador invitado pide permiso con un número y usted le dicta un código, sin compartir su PIN.", "Restablecer al administrador sin su código ahora espera 24 horas y le avisa.", "La sesión vence de verdad a las 12 horas.", "Pegar factura: muestra las filas que no tomó, no suma dos veces y aclara números como 312.450.", "Tocar fuera de una ventana ya no borra lo que escribió."]],
   ["47", "2026-12-24", ["Invitación profesional: enlace corto y código de 8 letras (ej.: K7Q2-M9XP) en vez del enlace largo.", "WhatsApp muestra una tarjeta con el logo de AGROSCAN al enviar el enlace.", "El operador puede escribir el código en la primera pantalla: «Tengo un código de invitación»."]],
   ["46", "2026-12-24", ["Los usuarios nuevos parten con el PIN inicial 123456.", "La primera vez que alguien entra con 123456, la app le pide crear su PIN personal.", "El administrador puede volver un PIN al inicial desde Usuarios → Nuevo PIN."]],
   ["45", "2026-12-24", ["Invitar operador por WhatsApp: el administrador envía un link que deja el teléfono del operador listo con el catálogo y su usuario.", "Si el link se abre dentro de WhatsApp, la app pide abrirlo en Chrome para que quede guardada.", "La pantalla inicial avisa «¿Lo invitó un administrador?» para no crear un administrador por error."]],
@@ -3744,7 +3841,7 @@ vz.insertAdjacentHTML("beforeend", `
       <button class="sp-ic sp-man" id="spMan" aria-label="Escribir código"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M7 16h10"/></svg></button></div>
     <small class="sp-hint">Toque el círculo para capturar en alta resolución</small></div>`);
 $("spX").onclick = () => { cerrarVivo(); setVisor("idle", ""); estado(""); document.body.classList.remove("sp-on"); };
-$("spLuz").onclick = () => { $("btnLinterna").click(); setTimeout(() => $("spLuz").classList.toggle("on", !!pistaLinterna), 120); };
+$("spLuz").onclick = async () => { await $("btnLinterna").onclick(); $("spLuz").classList.toggle("on", !!pistaLinterna); };
 $("spShot").onclick = () => $("btnCaptura").click();
 $("spMan").onclick = () => { $("spX").click(); $("btnManual").click(); };
 $("spZoom").onclick = (e) => { const b = e.target.closest("[data-z]"); if (!b) return; $("spZoom").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); fijarZoom(+b.dataset.z); };
@@ -3787,8 +3884,8 @@ tick2 = async function () {
 
 /* ================================================================ LÍNEAS DE PRODUCTO: Proveedor → Marca → Línea → Producto */
 const LSLN = "agroscan.prueba.lineas.v1";
-let LN = { lineas: {}, asig: {} }; try { LN = Object.assign(LN, JSON.parse(localStorage.getItem(LSLN) || "{}")); } catch (e) {}
-function gLN() { try { localStorage.setItem(LSLN, JSON.stringify(LN)); } catch (e) {} }
+let LN = { lineas: {}, asig: {} }; LN = Object.assign(LN, leerLS(LSLN, {}));
+function gLN() { ponerAv(LSLN, () => LN); }
 const lineaDe = (key) => { const id = LN.asig[claveProd(key)], l = id && LN.lineas[id]; return l ? { id, ...l } : null; };
 const lineasDeSerie = (s) => Object.entries(LN.lineas).filter(([, l]) => l.serie === s).map(([id, l]) => ({ id, ...l })).sort((a, b) => a.n.localeCompare(b.n, "es"));
 function lineaPorNombre(serie, n) { const e = Object.entries(LN.lineas).find(([, l]) => l.serie === serie && normT(l.n) === normT(n)); if (e) return e[0];
@@ -3849,8 +3946,8 @@ function hojaAsignarLinea(key) {
    - El código se obtiene escaneando una caja (foto), escribiéndolo, o queda «esperando la primera caja»:
      al escanear la primera caja nueva de esa marca, la app pregunta si es ese producto y lo asocia sola. */
 const LSPE = "agroscan.prueba.pend.v1";
-let PEND = {}; try { PEND = JSON.parse(localStorage.getItem(LSPE) || "{}"); } catch (e) {}
-function gPend() { try { localStorage.setItem(LSPE, JSON.stringify(PEND)); } catch (e) {} }
+let PEND = leerLS(LSPE, {});
+function gPend() { ponerAv(LSPE, () => PEND); }
 const pendDeSerie = (s) => Object.entries(PEND).filter(([, x]) => x.serie === s).map(([id, x]) => ({ id, ...x }));
 
 function asociarProducto(key, nombre, lineaId) {
@@ -4062,8 +4159,8 @@ function mostrarAvisoHoja(t, ok) { const cu = document.querySelector("#hoja .h-c
    Si la marca elegida tiene otra serie, se guarda una excepción para ESE producto (MAPA[código 11] = serie),
    así una marca puede tener productos con códigos de series distintas. */
 const LSMA = "agroscan.prueba.mapa.v1";
-let MAPA = {}; try { MAPA = JSON.parse(localStorage.getItem(LSMA) || "{}"); } catch (e) {}
-function gMapa() { try { localStorage.setItem(LSMA, JSON.stringify(MAPA)); } catch (e) {} }
+let MAPA = leerLS(LSMA, {});
+function gMapa() { ponerAv(LSMA, () => MAPA); }
 /* Cajas que NO traen el código de 41 dígitos (otros proveedores: GS1 con GTIN, código intermedio Sopraval u otro).
    Antes todas caían en un solo «Producto sin clasificar» (clave OTRO) y no se podían clasificar.
    Ahora cada una tiene su identidad de producto:
@@ -4109,7 +4206,7 @@ function hojaClasificar(key, v = {}) {
   document.querySelectorAll("[data-cls]").forEach((b) => (b.onclick = () => hojaClasificar(key, { ...leer(), serie: b.dataset.cls, linea: undefined, cola })));
   document.querySelectorAll("[data-cll]").forEach((b) => (b.onclick = () => hojaClasificar(key, { ...leer(), linea: b.dataset.cll, cola })));
   $("clNuevaM").onclick = () => { const w = leer(), antes = new Set(Object.keys(MARCAS)); hojaMarca(natural, { luego: () => { const nueva = Object.keys(MARCAS).find((k) => !antes.has(k)); hojaClasificar(key, { ...w, serie: nueva || (MARCAS[natural] ? natural : w.serie), cola }); } }); };
-  if ($("clLnN")) $("clLnN").focus(); else if (!$("clN").value) setTimeout(() => $("clN").focus(), 60);
+  if ($("clLnN")) $("clLnN").focus(); else if (!$("clN").value) setTimeout(() => $("clN") && $("clN").focus(), 60);
 }
 function guardarClasif(key, w, cola) {
   const back = (err) => hojaClasificar(key, { ...w, cola, err });
@@ -4211,18 +4308,27 @@ function pantallaRecuperar() {
     if (!/^\d{6,8}$/.test(a)) return (m.textContent = "El PIN debe tener entre 6 y 8 dígitos.");
     if (a !== b) return (m.textContent = "Los PIN no coinciden.");
     const ahora = Date.now(); if (conRec.some((u) => u.recBloq > ahora)) return (m.textContent = "Demasiados intentos. Espere 5 minutos.");
-    m.textContent = "Verificando…";
+    if (e.target.dataset.oc) return; e.target.dataset.oc = 1; m.textContent = "Verificando…";
     for (const u of conRec) if ((await derivar(c, u.recSal, u.recIter)) === u.recHash) {
       await fijarPin(u, a); u.fallos = 0; u.bloqHasta = 0; u.recFallos = 0; gU(); auditar("usuario", `Recuperó el acceso con el código de recuperación y cambió su PIN`, u); return entrar(u); }
     conRec.forEach((u) => { u.recFallos = (u.recFallos || 0) + 1; if (u.recFallos >= 5) { u.recBloq = ahora + 300000; u.recFallos = 0; } }); gU();
-    m.textContent = "Código incorrecto.";
+    delete e.target.dataset.oc; m.textContent = "Código incorrecto.";
   };
 }
 
+/* v48: sin el código no se puede tomar el lugar del administrador al instante. Se pide, se esperan 24 horas y, si el administrador entra antes, se anula y se le avisa */
+const RESET_MS = 24 * 3600 * 1000, pedidoReset = () => { try { return JSON.parse(localStorage.getItem(LSRE) || "null"); } catch (e) { return null; } };
+const telOperador = () => usuarios.length > 0 && !usuarios.some((u) => u.rol === "admin");
 function pantallaRestablecer() {
-  bloquear(); const adm = adminsActivos();
+  bloquear(); const adm = adminsActivos(), ped = pedidoReset(), falta = ped ? Date.parse(ped.t) + RESET_MS - Date.now() : 0;
+  if (!adm.length && !telOperador()) return pantallaInicialRest();
+  const simple = (h, cu, bot = "") => { LG.innerHTML = `<div class="lg">${marcaLg()}<h1>${h}</h1>${cu}${bot}<button type="button" class="lg-btn lg-btn2" id="rVol" style="margin-top:10px">VOLVER</button>${pieLg}</div>`; $("rVol").onclick = elegirUsuario; };
+  if (telOperador()) return simple("Teléfono de operador", `<p class="lg-sub">Este teléfono no tiene administrador. Si olvidó <b>su</b> PIN, pida al administrador que lo vuelva al inicial y le envíe una invitación nueva. Sus cajas no se borran.</p>`);
+  if (!ped) { simple("Restablecer administrador", `<p class="lg-sub">Sin el código de recuperación hay que esperar <b>24 horas</b>. Así nadie puede tomar el lugar de <b>${esc(adm.map((u) => u.nombre).join(", "))}</b> sin que se entere.</p><div class="lg-cja"><b>Qué pasa:</b><ul><li>Las cajas, productos y operadores se conservan.</li><li>Si un administrador entra con su PIN antes, la solicitud se anula y se le avisa.</li><li>Pasadas las 24 horas, vuelva aquí para crear un administrador nuevo.</li></ul></div>`, `<button type="button" class="lg-btn" id="rPed" style="background:#b42318">PEDIR RESTABLECIMIENTO</button>`);
+    $("rPed").onclick = () => { if (!poner(LSRE, () => ({ t: ahoraISO() }))) return; auditar("usuario", "Se pidió restablecer el administrador (espera de 24 horas)", null); pantallaRestablecer(); }; return; }
+  if (falta > 0) return simple("Solicitud en espera", `<p class="lg-sub">Se pidió restablecer el administrador el <b>${fmtHora(ped.t).slice(0, -3)}</b>. Podrá hacerlo en <b>${Math.floor(falta / 36e5)} h ${Math.ceil((falta % 36e5) / 6e4)} min</b>.</p><p class="lg-sub">Si el administrador entra con su PIN, se anula.</p>`);
   LG.innerHTML = `<div class="lg">${marcaLg()}<h1>Restablecer administrador</h1>
-    <p class="lg-sub">${adm.length ? `El administrador <b>${esc(adm.map((u) => u.nombre).join(", "))}</b> no tiene código de recuperación en este teléfono.` : ""} Para volver a entrar se crea un <b>administrador nuevo</b>.</p>
+    <p class="lg-sub">${adm.length ? `Ya pasaron las 24 horas sin que entrara <b>${esc(adm.map((u) => u.nombre).join(", "))}</b>.` : ""} Para volver a entrar se crea un <b>administrador nuevo</b>.</p>
     <div class="lg-cja"><b>Qué pasa:</b><ul><li>Primero se descarga un <b>respaldo</b> de todo.</li><li>Se mantienen las <b>cajas, productos, proveedores, operadores</b> y el registro de cambios.</li><li>El administrador anterior queda <b>desactivado</b>.</li><li>Queda anotado en el registro de cambios, con fecha y hora.</li></ul></div>
     <form class="lg-f" id="fRst"><label><span>Para confirmar, escriba RESTABLECER</span><input id="rTx" autocomplete="off" autocapitalize="characters" required></label>
     <div class="lg-msg" id="lgMsg"></div><button class="lg-btn" style="background:#b42318">RESTABLECER Y CREAR ADMINISTRADOR</button></form>
@@ -4233,7 +4339,7 @@ function pantallaRestablecer() {
     try { const r = await armarRespaldo(false); descargar(new Blob([JSON.stringify(r)], { type: "application/json" }), "AGROSCAN_respaldo_antes_de_restablecer_" + new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-") + ".json"); }
     catch (err) { return ($("lgMsg").textContent = "No se pudo crear el respaldo. No se cambió nada."); }
     const nombres = adm.map((u) => u.nombre).join(", ");
-    adm.forEach((u) => { u.activo = false; u.restablecido = ahoraISO(); }); gU();
+    adm.forEach((u) => { u.activo = false; u.restablecido = ahoraISO(); }); gU(); localStorage.removeItem(LSRE);
     auditar("usuario", `Se restableció el acceso: administrador ${nombres || "—"} desactivado sin su PIN (respaldo descargado antes)`, null);
     pantallaInicialRest();
   };
@@ -4247,11 +4353,13 @@ function pantallaInicialRest() {
 /* --- después de entrar como administrador sin código: mostrarlo una vez --- */
 { const _en = entrar; entrar = function (u) { _en(u); if (u && u.rol === "admin" && !u.recHash) setTimeout(() => mostrarRec(u, true), 400); }; }
 async function mostrarRec(u, primera) {
-  const c = await fijarRec(u); auditar("usuario", primera ? "Se generó el código de recuperación del administrador" : "Generó un código de recuperación nuevo", u);
-  abrirHoja({ foco: false, color: "var(--azul)", icono: ic("info"), titulo: "CÓDIGO DE RECUPERACIÓN", sub: `${esc(u.nombre)} · anótelo ahora, se muestra una sola vez`,
-    cuerpo: `<div class="rec-cod">${fmtRec(c)}</div>
+  const c = await fijarRec(u); auditar("usuario", primera ? "Se generó el código de recuperación del administrador" : "Generó un código de recuperación nuevo", u); verRec(u, c);
+}
+function verRec(u, c, est) {
+  abrirHoja({ foco: false, fijo: true, color: "var(--azul)", icono: ic("info"), titulo: "CÓDIGO DE RECUPERACIÓN", sub: `${esc(u.nombre)} · anótelo ahora, se muestra una sola vez`,
+    cuerpo: `${est === "si" ? `<div class="h-aviso vd" style="margin:0 0 12px">Copiado. Péguelo ahora en un lugar seguro fuera de este teléfono.</div>` : est === "no" ? `<div class="h-aviso rj" style="margin:0 0 12px"><b>No se pudo copiar.</b> Anótelo a mano o tómele una foto con otro equipo.</div>` : ""}<div class="rec-cod">${fmtRec(c)}</div>
       <p class="nota">Si olvida su PIN, en la pantalla de ingreso toque <b>«¿Olvidó el PIN del administrador?»</b> y escriba este código. Guárdelo fuera del teléfono (papel, foto en otro equipo o gestor de claves). No lo comparta con los operadores.</p>`,
-    botones: [{ t: "COPIAR CÓDIGO", fn: () => { try { navigator.clipboard.writeText(fmtRec(c)); } catch (e) {} mostrar("ok", "CÓDIGO COPIADO", "<p>Péguelo en un lugar seguro fuera de este teléfono.</p>"); } }, { t: "YA LO ANOTÉ", cls: "verde" }] });
+    botones: [{ t: "COPIAR CÓDIGO", fn: async () => verRec(u, c, (await copiarTexto(fmtRec(c))) ? "si" : "no") }, { t: "YA LO ANOTÉ", cls: "verde" }] });
 }
 /* en «Mi cuenta» del administrador: generar un código nuevo */
 { const _hu = typeof hojaUsuarios === "function" ? hojaUsuarios : null; if (_hu) hojaUsuarios = function () { _hu.apply(this, arguments); if (!esAdmin()) return;
@@ -4269,18 +4377,24 @@ else if (U && U.rol === "admin" && !U.recHash) setTimeout(() => mostrarRec(U, tr
 const SES_MAX = 12 * 3600 * 1000;
 function hojaVaciar() {
   const n = datos.lecturas.length, kgT = datos.lecturas.reduce((a, x) => a + x.gramos, 0) / 1000;
-  abrirHoja({ tipo: "dup", color: "var(--rojo)", icono: ic("trash"), titulo: "¿Vaciar esta prueba?", sub: "Primero se descarga un respaldo completo",
+  abrirHoja({ tipo: "dup", color: "var(--rojo)", icono: ic("trash"), titulo: "¿Vaciar esta prueba?", sub: "Primero se guarda un respaldo y usted lo confirma",
     cuerpo: `<p style="margin:0;font-size:14px;line-height:1.5">Se quitarán de este teléfono <b>${n} caja${n === 1 ? "" : "s"}</b> (${kgf(kgT * 1000, 3)} kg), <b>${datos.duplicados.length} repeticiones</b>${datos.factura ? " y la factura cargada" : ""}.</p>
-      <p class="nota">Antes se descarga el respaldo con todas las cajas y fotos. Con «Restaurar respaldo» se recuperan cuando quiera. Queda anotado en el registro de cambios.</p>`,
-    botones: [{ t: "DESCARGAR RESPALDO Y VACIAR", cls: "rojo", fn: async () => {
-      try { const r = await armarRespaldo(true); descargar(new Blob([JSON.stringify(r)], { type: "application/json" }), nombreResp().replace("respaldo", "respaldo_antes_de_vaciar")); }
-      catch (e) { return mostrar("aviso", "NO SE VACIÓ", "<p>No se pudo crear el respaldo, por eso no se borró nada. Libere espacio en el teléfono e inténtelo otra vez.</p>"); }
-      auditar("prueba", `Vació la prueba ${datos.guia}: ${n} cajas, ${kgf(kgT * 1000, 3)} kg (respaldo descargado antes)`);
-      datos.lecturas = []; datos.duplicados = []; datos.factura = null; guardar(); fotoVaciar(); Object.keys(_urls).forEach((k) => { URL.revokeObjectURL(_urls[k]); delete _urls[k]; }); limpiarFiltros(); pintar(); ir("escanear");
-      mostrar("ok", "PRUEBA VACIADA", "<p>El respaldo quedó en Descargas.</p>"); } }, { t: "CANCELAR" }] });
+      <p class="nota">Primero se guarda un respaldo con todas las cajas y fotos; <b>nada se borra hasta que usted confirme que lo vio</b>. Con «Restaurar respaldo» se recuperan cuando quiera. Queda anotado en el registro de cambios.</p>`,
+    botones: [{ t: "1 · DESCARGAR RESPALDO", cls: "verde", fn: () => copiaYVaciar("descargar") }, { t: "1 · ENVIAR A DRIVE O CORREO", fn: () => copiaYVaciar("drive") }, { t: "CANCELAR" }] });
+}
+/* v48: no se borra nada hasta que la persona confirma que vio el archivo */
+function copiaYVaciar(modo) {
+  crearRespaldo(modo, true, { sufijo: "respaldo_antes_de_vaciar", txtSi: "2 · SÍ, LO VI · VACIAR AHORA", alSi: (r) => {
+    if (r.resumen.cajas !== datos.lecturas.length) return mostrar("aviso", "NO SE VACIÓ", "<p>Hay cajas nuevas después del respaldo. Haga el respaldo otra vez.</p>");
+    auditar("prueba", `Vació la prueba ${datos.guia}: ${r.resumen.cajas} cajas, ${kgf(r.resumen.kg * 1000, 3)} kg (respaldo confirmado antes)`);
+    datos.lecturas = []; datos.duplicados = []; datos.factura = null; guiaDelDia(true); RP = { ...RP, n: 0 }; poner(LSRP, () => RP); guardar(); fotoVaciar(); Object.keys(_urls).forEach((k) => { URL.revokeObjectURL(_urls[k]); delete _urls[k]; }); limpiarFiltros(); pintar(); ir("escanear");
+    if (!FALTA.size) mostrar("ok", "RECEPCIÓN VACIADA", `<p>Lista para una recepción nueva. Guía: <b>${esc(datos.guia)}</b>.</p>`); } });
 }
 $("btnVaciar").onclick = () => { if (!datos.lecturas.length && !datos.duplicados.length) return mostrar("info", "NADA QUE VACIAR", "<p>La prueba no tiene cajas.</p>"); pedirAdmin("Vaciar prueba", hojaVaciar); };
 
+{ const _e = entrar; entrar = function (u) { _e(u); if (U && U === u && u.rol === "admin" && pedidoReset()) { const p = pedidoReset(); localStorage.removeItem(LSRE); auditar("usuario", "El administrador entró: se anuló la solicitud de restablecer");
+  setTimeout(() => cuandoLibre(() => abrirHoja({ fijo: true, tipo: "dup", color: "var(--rojo)", icono: ic("alert"), titulo: "ALGUIEN PIDIÓ REEMPLAZARLO", sub: fmtHora(p.t), cuerpo: "<p>Desde la pantalla de ingreso se pidió restablecer el administrador. <b>Ya quedó anulado.</b> Si no fue usted, revise quién usa este teléfono.</p>", botones: [{ t: "ENTENDIDO", cls: "rojo" }] })), 1500); } }; }
+if (U && U.rol === "admin" && pedidoReset()) localStorage.removeItem(LSRE);
 function revisarSesion() {
   if (!U) return; let s = null; try { s = JSON.parse(localStorage.getItem(LSS) || "null"); } catch (e) {}
   if (s && s.t && Date.now() - Date.parse(s.t) > SES_MAX) { auditar("sesion", "Sesión vencida (12 horas)"); salir(); setTimeout(() => { const m = LG.querySelector(".lg-sub"); if (m && !m.querySelector(".ses-v")) m.insertAdjacentHTML("afterbegin", `<b class="ses-v" style="color:#ffd7a8;display:block">Su sesión venció (12 horas). Ingrese de nuevo.</b>`); }, 50); }
@@ -4385,9 +4499,13 @@ function hoyISO() { const d = new Date(), p = (n) => String(n).padStart(2, "0");
 function aGramos(t) {
   let s = String(t ?? "").trim().replace(/\s|kg|kgs|kilos?/gi, ""); if (!s) return null;
   if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+  else if (esAmbiguo(s)) s = +s.replace(".", "") >= 30000 ? s : s.replace(".", ""); /* 312.450 no son 312 toneladas: son 312,450 kg */
   else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
   const n = +s; return Number.isFinite(n) && n >= 0 ? Math.round(n * 1000) : null;
 }
+/* «12.450» puede ser 12 mil kilos o 12,450 kg: se muestra cómo se entendió y se puede cambiar */
+const esAmbiguo = (t) => /^[1-9]\d{0,2}\.\d{3}$/.test(String(t ?? "").trim().replace(/\s*(kg|kgs|kilos?)$/i, ""));
+const otraLectura = (t, g) => { const s = String(t).trim().replace(/\s*(kg|kgs|kilos?)$/i, ""), a = Math.round(+s * 1000), b = +s.replace(".", "") * 1000, o = g === a ? b : a; return o >= 3e7 ? null : o; };
 const gTx = (g) => (g == null ? "" : kgf(g, 3));
 function alcTx(a) {
   if (!a || !a.t) return "Sin asociar";
@@ -4454,7 +4572,7 @@ function hojaFactura(msg) {
       <details class="fc-det"><summary>Tolerancia y opciones</summary>
         <label class="campo"><span>Tolerancia por línea (kg)</span><input type="text" id="fcTol" inputmode="decimal" value="${kgf(f.tol, 3)}"><small class="nota">Diferencia que se acepta como «cuadra». Use 0 para exigir el peso exacto.</small></label>
         <div class="pr-bt" style="margin-top:10px"><button class="ed rj" id="fcBorrar">${ic("trash")}Quitar la factura</button></div></details>`,
-    botones: [{ t: "GUARDAR Y VER CUADRE", cls: "verde", fn: () => { leerCab(); hojaCuadre(); } }, { t: "CERRAR", fn: () => leerCab() }] });
+    botones: [{ t: "GUARDAR Y VER CUADRE", cls: "verde", fn: () => { leerCab(); hojaCuadre(); } }, { t: "CERRAR", fn: () => { leerCab(); if (!f.num && !f.prov && !f.lineas.length) { datos.factura = null; guardar(); pintarFacTodo(); } } }] });
   const leerCab = () => { const n = $("fcNum").value.trim(), p = $("fcProv").value.trim(), t = aGramos($("fcTol").value);
     if (n !== f.num || p !== f.prov || (t != null && t !== f.tol)) { f.num = n; f.prov = p; if (t != null) f.tol = t; guardar(); auditar("factura", `Datos de factura: N° ${n || "—"} · ${p || "—"} · tolerancia ${kgf(f.tol, 3)} kg`); } pintarFacTodo(); };
   $("fcAdd").onclick = () => { leerCab(); hojaLineaFac(""); };
@@ -4474,7 +4592,7 @@ function hojaLineaFac(id, v = {}) {
   const on = (t, k) => alc && alc.t === t && alc.id === k ? "on" : "";
   abrirHoja({ foco: false, color: "var(--azul)", icono: ic("box"), titulo: l0 ? "Editar línea de factura" : "Nueva línea de factura", sub: alc ? alcTx(alc) : "Elija producto, línea o marca",
     cuerpo: `${v.err ? `<div class="h-aviso rj">${v.err}</div>` : ""}
-      <div class="fc-g2"><label class="campo" style="margin-top:0"><span>Kilos facturados</span><input type="text" id="flKg" inputmode="decimal" value="${esc(v.kg ?? (l0 ? gTx(l0.kg) : ""))}" placeholder="Ej.: 312,450"></label>
+      <div id="flLee" class="nota" style="margin:0 0 8px" aria-live="polite"></div><div class="fc-g2"><label class="campo" style="margin-top:0"><span>Kilos facturados</span><input type="text" id="flKg" inputmode="decimal" value="${esc(v.kg ?? (l0 ? gTx(l0.kg) : ""))}" placeholder="Ej.: 312,450"></label>
         <label class="campo" style="margin-top:0"><span>Cajas <em>(opcional)</em></span><input type="text" id="flCj" inputmode="numeric" value="${esc(v.cj ?? (l0 && l0.cajas ? l0.cajas : ""))}" placeholder="Ej.: 24"></label></div>
       <label class="campo"><span>Descripción en la factura <em>(opcional)</em></span><input type="text" id="flDesc" maxlength="60" value="${esc(v.desc ?? (l0 ? l0.desc : ""))}" placeholder="Como aparece en la factura"></label>
       <label class="campo"><span>¿A qué corresponde?</span><input type="search" id="flQ" value="${esc(v.q ?? FQ)}" placeholder="Buscar producto, línea o marca…"></label>
@@ -4482,10 +4600,12 @@ function hojaLineaFac(id, v = {}) {
       ${lins.length ? `<div class="sec">Líneas <small>(suma todos sus productos)</small></div><div class="fc-op">${lins.map(([k, l]) => `<button type="button" class="fc-o ${on("linea", k)}" data-fa="linea" data-fid="${k}" style="--pc:${l.c}"><span class="em"><i class="ln-dot" style="--lc:${l.c};width:14px;height:14px;display:block;border-radius:50%;background:${l.c}"></i></span><span><b>${esc(l.n)}</b><small>${esc((MARCAS[l.serie] || OTRA).n)}</small></span></button>`).join("")}</div>` : ""}
       ${mks.length ? `<div class="sec">Marcas <small>(suma toda la marca)</small></div><div class="fc-op">${mks.map(([k, m]) => `<button type="button" class="fc-o ${on("marca", k)}" data-fa="marca" data-fid="${k}" style="--pc:${m.c}"><span class="em">${emb(m)}</span><span><b>${esc(m.n)}</b><small>Serie ${k}</small></span></button>`).join("")}</div>` : ""}
       ${!prods.length && !lins.length && !mks.length ? `<div class="vacio" style="padding:14px"><b>Sin resultados</b>Pruebe con otra palabra.</div>` : ""}`,
-    botones: [{ t: l0 ? "GUARDAR LÍNEA" : "AGREGAR LÍNEA", cls: "verde", fn: () => guardarLineaFac(id, leer()) }, ...(l0 ? [{ t: "QUITAR LÍNEA", cls: "rojo", fn: () => { f.lineas = f.lineas.filter((x) => x.id !== id); guardar(); auditar("factura", `Quitó la línea ${l0.desc || alcTx(l0.alc)} (${gTx(l0.kg)} kg)`); pintarFacTodo(); hojaFactura(); } }] : []), { t: "VOLVER", fn: () => hojaFactura() }] });
+    botones: [{ t: l0 ? "GUARDAR LÍNEA" : "AGREGAR LÍNEA", cls: "verde", fn: () => guardarLineaFac(id, leer()) }, ...(l0 ? [{ t: "QUITAR LÍNEA", cls: "rojo", fn: () => { f.lineas = f.lineas.filter((x) => x.id !== id); f.pegadas = []; guardar(); auditar("factura", `Quitó la línea ${l0.desc || alcTx(l0.alc)} (${gTx(l0.kg)} kg)`); pintarFacTodo(); hojaFactura(); } }] : []), { t: "VOLVER", fn: () => hojaFactura() }] });
   const leer = () => ({ kg: $("flKg").value, cj: $("flCj").value, desc: $("flDesc").value, q: $("flQ").value, alc });
   document.querySelectorAll("[data-fa]").forEach((b) => (b.onclick = () => hojaLineaFac(id, { ...leer(), alc: { t: b.dataset.fa, id: b.dataset.fid } })));
   let tq; $("flQ").oninput = () => { clearTimeout(tq); tq = setTimeout(() => { FQ = $("flQ").value; const w = leer(); hojaLineaFac(id, w); const i = $("flQ"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250); };
+  const lee = () => { const t = $("flKg").value, g = aGramos(t), o = $("flLee"); if (!o) return; if (g == null || !esAmbiguo(t)) { o.innerHTML = ""; return; } const alt = otraLectura(t, g); o.innerHTML = `Se guardará como <b>${gTx(g)} kg</b>.${alt == null ? "" : ` <span class="pr-bt" style="margin:6px 0 0;display:flex"><button type="button" class="ed" id="flAlt">Son ${gTx(alt)} kg</button></span>`}`; if (alt != null) $("flAlt").onclick = () => { $("flKg").value = gTx(alt); hojaSucia = true; lee(); }; };
+  $("flKg").addEventListener("input", lee); lee();
   if (!l0 && !v.kg) setTimeout(() => $("flKg") && $("flKg").focus(), 60);
 }
 function guardarLineaFac(id, w) {
@@ -4510,19 +4630,39 @@ function adivinarAlc(desc) {
   for (const [k, m] of Object.entries(MARCAS)) prueba(m.n, { t: "marca", id: k }, 0.8);
   return sc >= 8 ? best : null;
 }
+/* v48: muestra las filas que no se tomaron, no repite un pegado anterior, avisa números dudosos y vuelve a revisar si se cambia el texto */
+const llaveFila = (p) => normT(p.desc).replace(/\s+/g, " ") + "|" + p.kg;
+function leerFilasFac(txt) {
+  const ok = [], fuera = [], ya = [], antes = new Set(datos.factura.pegadas || []);
+  for (const raw of txt.split(/\r?\n/)) { const s = raw.trim(); if (!s) continue;
+    const m = s.match(/(?:^|[\s;|$])(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?)\s*(?:kg|kgs|kilos?)?\s*$/i), g = m ? aGramos(m[1]) : null;
+    if (!g) { fuera.push([s, "no termina en un número"]); continue; }
+    const desc = s.slice(0, s.lastIndexOf(m[1])).replace(/[\t;|]+/g, " ").replace(/\s{2,}/g, " ").trim();
+    if (/^(sub ?-?total|total|neto|i\.?v\.?a)\b/.test(normT(desc))) { fuera.push([s, "parece un total, no un producto"]); continue; }
+    if (!desc) { fuera.push([s, "no trae descripción"]); continue; }
+    const p = { desc, kg: g, alc: adivinarAlc(desc), ...(esAmbiguo(m[1]) ? { alt: otraLectura(m[1], g) } : {}) };
+    (antes.has(llaveFila(p)) ? ya : ok).push(p); }
+  return { txt, ok, fuera, ya };
+}
 function hojaPegarFac(txt = "", prev = null) {
+  const L = prev ? prev.ok : [], sum = L.reduce((a, p) => a + p.kg, 0);
   abrirHoja({ foco: false, color: "var(--azul)", icono: ic("box"), titulo: "Pegar líneas de la factura", sub: "Una línea por producto: descripción y kilos",
     cuerpo: `<textarea id="fpT" rows="7" class="fc-ta" placeholder="Pechuga de pollo IQF    312,450&#10;Jamón de pavo 1 kg    48,200&#10;Super Cerdo pulpa    1.034,560">${esc(txt)}</textarea>
       <p class="nota">Copie las filas desde el correo o el Excel. En cada fila se toma el <b>último número</b> como kilos; lo demás es la descripción. La app propone a qué producto corresponde: revíselo después.</p>
-      ${prev ? `<div class="sec">Vista previa · ${prev.length} línea${prev.length === 1 ? "" : "s"}</div><div class="fc-ls">${prev.map((p) => `<div class="fc-l"><span class="fc-lb"><b>${esc(p.desc)}</b><small>${p.alc ? esc(alcTx(p.alc)) : "<b style='color:#b42318'>Sin asociar: elíjalo después</b>"}</small></span><span class="fc-kg tnum">${gTx(p.kg)}<small>kg</small></span></div>`).join("")}</div>` : ""}`,
-    botones: prev ? [{ t: `AGREGAR ${prev.length} LÍNEA${prev.length === 1 ? "" : "S"}`, cls: "verde", fn: () => { const f = datos.factura; let n = 0;
-        for (const p of prev) { const d = p.alc && f.lineas.find((x) => x.alc && x.alc.t === p.alc.t && x.alc.id === p.alc.id); if (d) d.kg += p.kg; else f.lineas.push({ id: "fl" + Date.now().toString(36) + (n++), desc: p.desc, kg: p.kg, cajas: null, alc: p.alc }); }
-        guardar(); auditar("factura", `Pegó ${prev.length} líneas de factura (${gTx(prev.reduce((a, p) => a + p.kg, 0))} kg)`); pintarFacTodo(); hojaFactura(`✓ ${prev.length} líneas agregadas. Revise las «Sin asociar».`); } }, { t: "VOLVER A EDITAR", fn: () => hojaPegarFac($("fpT").value) }]
-      : [{ t: "REVISAR", cls: "verde", fn: () => { const out = [];
-        for (const raw of $("fpT").value.split(/\r?\n/)) { const s = raw.trim(); if (!s) continue; const m = s.match(/(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?)\s*(?:kg|kgs|kilos?)?\s*$/i); if (!m) continue;
-          const g = aGramos(m[1]); if (!g) continue; const desc = s.slice(0, m.index).replace(/[\t;|]+/g, " ").replace(/\s{2,}/g, " ").trim() || "Línea"; out.push({ desc, kg: g, alc: adivinarAlc(desc) }); }
-        hojaPegarFac($("fpT").value, out.length ? out : null); if (!out.length) mostrarAvisoHoja("No encontré filas con kilos. Revise que cada fila termine en un número."); } }, { t: "VOLVER", fn: () => hojaFactura() }] });
+      ${prev && prev.cambio ? `<div class="h-aviso">Cambió el texto: esta es la vista previa nueva.</div>` : ""}
+      ${prev && prev.fuera.length ? `<div class="h-aviso rj"><b>${prev.fuera.length} fila${prev.fuera.length === 1 ? "" : "s"} no se agregará${prev.fuera.length === 1 ? "" : "n"}:</b>${prev.fuera.map(([s, m]) => `<br>«${esc(s.slice(0, 60))}»: ${m}`).join("")}</div>` : ""}
+      ${prev && prev.ya.length ? `<div class="h-aviso"><b>${prev.ya.length} fila${prev.ya.length === 1 ? "" : "s"} ya estaba${prev.ya.length === 1 ? "" : "n"} pegada${prev.ya.length === 1 ? "" : "s"}</b> y no se suma${prev.ya.length === 1 ? "" : "n"} otra vez:${prev.ya.map((p) => `<br>«${esc(p.desc)}» ${gTx(p.kg)} kg`).join("")}<span class="pr-bt" style="margin-top:8px;display:flex"><button type="button" class="ed" id="fpYa">Agregarlas igual</button></span></div>` : ""}
+      ${prev && L.length ? `<div class="sec">Vista previa · ${L.length} línea${L.length === 1 ? "" : "s"} · ${gTx(sum)} kg</div><div class="fc-ls">${L.map((p, i) => `<div class="fc-l" style="flex-wrap:wrap"><span class="fc-lb"><b>${esc(p.desc)}</b><small>${p.alc ? esc(alcTx(p.alc)) : "<b style='color:#b42318'>Sin asociar: elíjalo después</b>"}</small></span><span class="fc-kg tnum">${gTx(p.kg)}<small>kg</small></span>${p.alt != null ? `<span class="pr-bt" style="margin:4px 0 0;flex-basis:100%"><button type="button" class="ed" data-alt="${i}">¿Eran ${gTx(p.alt)} kg? Cambiar</button></span>` : ""}</div>`).join("")}</div>` : ""}`,
+    botones: prev && L.length ? [{ t: `AGREGAR ${L.length} LÍNEA${L.length === 1 ? "" : "S"}`, cls: "verde", fn: () => { const t = $("fpT").value; if (t !== prev.txt) return revisarPegado(t, true);
+        const f = datos.factura; let n = 0, sumadas = 0; f.pegadas = (f.pegadas || []).concat(L.map(llaveFila));
+        for (const p of L) { const d = p.alc && f.lineas.find((x) => x.alc && x.alc.t === p.alc.t && x.alc.id === p.alc.id); if (d) { d.kg += p.kg; sumadas++; } else f.lineas.push({ id: "fl" + Date.now().toString(36) + (n++), desc: p.desc, kg: p.kg, cajas: null, alc: p.alc }); }
+        guardar(); auditar("factura", `Pegó ${L.length} líneas de factura (${gTx(sum)} kg)`); pintarFacTodo(); hojaFactura(`✓ ${L.length} línea${L.length === 1 ? "" : "s"} · ${gTx(sum)} kg${sumadas ? `. ${sumadas} se sum${sumadas === 1 ? "ó" : "aron"} a un producto que ya estaba` : ""}${prev.fuera.length ? `. <b>${prev.fuera.length} fila${prev.fuera.length === 1 ? "" : "s"} quedó fuera</b>` : ""}.${L.some((p) => !p.alc) ? " Revise las «Sin asociar»." : ""}`); } }, { t: "VOLVER", fn: () => hojaFactura() }]
+      : [{ t: "REVISAR", cls: "verde", fn: () => revisarPegado($("fpT").value) }, { t: "VOLVER", fn: () => hojaFactura() }] });
+  if ($("fpYa")) $("fpYa").onclick = () => hojaPegarFac(txt, { ...prev, ok: L.concat(prev.ya), ya: [] });
+  document.querySelectorAll("[data-alt]").forEach((b) => (b.onclick = () => { const p = L[+b.dataset.alt], k = p.kg; p.kg = p.alt; p.alt = k; hojaPegarFac($("fpT").value === txt ? txt : $("fpT").value, prev); }));
+  if (prev && L.length) $("fpT").oninput = () => { const b = $("hoja").querySelector('.h-pie [data-i="0"]'); if (b) b.textContent = $("fpT").value === prev.txt ? `AGREGAR ${L.length} LÍNEA${L.length === 1 ? "" : "S"}` : "REVISAR DE NUEVO"; };
 }
+function revisarPegado(t, cambio) { const p = { ...leerFilasFac(t), cambio }; hojaPegarFac(t, p); if (!p.ok.length && !p.ya.length) mostrarAvisoHoja("No encontré filas con kilos. Revise que cada fila termine en un número."); }
 
 /* ---------- hoja y panel: cuadre ---------- */
 function htmlCuadre(c) {
@@ -4577,7 +4717,7 @@ pintarFacEsc();
    con su título y su total. El estado se recuerda en el teléfono. Barra «Contraer todo / Expandir todo». */
 const LSRM = "agroscan.prueba.resmin.v1";
 let RMIN = {}; try { RMIN = JSON.parse(localStorage.getItem(LSRM) || "{}"); } catch (e) {}
-const gRmin = () => { try { localStorage.setItem(LSRM, JSON.stringify(RMIN)); } catch (e) {} };
+const gRmin = () => { ponerAv(LSRM, () => RMIN); };
 const CHEV = '<svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
 function infoSeccion(card) {
   const t = (s) => (card.querySelector(s) || {}).textContent?.trim() || "";
@@ -4701,7 +4841,7 @@ async function leerVence(src, reg) {
 const vidaProd = (x) => { const k = prodDe(x.clave).key; return VC.porProducto[k] ?? vidaAprendida(k); };
 function aprenderVida(x) {
   if (!x.elaboracion || vidaProd(x) != null) return 0; const k = prodDe(x.clave).key, d = diasEntre(x.elaboracion, x.vf.f); if (d < 1) return 0;
-  VA[k] = { d, t: ahoraISO() }; try { localStorage.setItem(LSVA, JSON.stringify(VA)); } catch (e) {} _apr = null;
+  VA[k] = { d, t: ahoraISO() }; ponerAv(LSVA, () => VA); _apr = null;
   if (esAdmin()) { VC.porProducto[k] = d; gVC(); auditar("vencimiento", `Vida útil aprendida de la etiqueta: ${prodDe(x.clave).nombre}, ${d} días`); }
   return d;
 }
@@ -4842,7 +4982,7 @@ async function enviarLinkCfg(opId, modo) {
   if (l.largo >= 60000) return mostrar("aviso", "CATÁLOGO MUY GRANDE PARA UN LINK", "<p>Use «Compartir archivo»: el catálogo no cabe en un link.</p>");
   const txt = msjInvitacion(l);
   auditar("usuario", `Envió invitación por link a ${l.op.nombre} (vence en ${CFG_HORAS} h${l.logos ? "" : ", sin logos"})`);
-  if (modo === "copiar") { try { await navigator.clipboard.writeText(txt); } catch (e) { const t = document.createElement("textarea"); t.value = txt; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); } catch (e2) {} t.remove(); }
+  if (modo === "copiar") { if (!(await copiarTexto(txt))) return abrirHoja({ foco: false, fijo: true, color: "#b54708", icono: ic("alert"), titulo: "CÓPIELA A MANO", sub: "El navegador no permitió copiar", cuerpo: `<p class="nota" style="margin-top:0">Mantenga presionado el texto, elija «Seleccionar todo» y «Copiar».</p><textarea class="fc-ta" rows="9" readonly>${esc(txt)}</textarea>`, botones: [{ t: "LISTO" }] });
     return mostrar("ok", "INVITACIÓN COPIADA", `<p>Pegue el mensaje en WhatsApp, correo o SMS para <b>${esc(l.op.nombre)}</b>.</p><p class="nota">Dele el PIN en persona o por llamada, no en el mismo chat.</p>`); }
   if (modo === "whatsapp") { location.href = "https://wa.me/?text=" + encodeURIComponent(txt); return; }
   try { if (navigator.share) { await navigator.share({ title: "Acceso a AGROSCAN", text: txt }); return mostrar("ok", "INVITACIÓN ENVIADA", `<p>Cuando ${esc(l.op.nombre.split(" ")[0])} abra el link, su teléfono queda listo. Dele el PIN en persona o por llamada.</p>`); } }
@@ -4860,7 +5000,7 @@ hojaConfigTel = function (sel = "") {
         <button type="button" class="rp-d" id="ivSh"><span class="rp-ic"><svg viewBox="0 0 24 24" class="i"><circle cx="18" cy="5" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="6" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="19" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" stroke="currentColor" stroke-width="2"/></svg></span><span><b>Compartir el link</b><small>Correo, SMS, Telegram u otra app.</small></span></button>
         <button type="button" class="rp-d" id="ivCp"><span class="rp-ic"><svg viewBox="0 0 24 24" class="i"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11" fill="none" stroke="currentColor" stroke-width="2"/></svg></span><span><b>Copiar la invitación</b><small>Para pegarla donde quiera.</small></span></button>
       </div>
-      <p class="nota">Lleva ${Object.keys(catalogo).length} productos, ${Object.keys(MARCAS).length} marcas, ${Object.keys(PROVS).length} proveedores y líneas, más el usuario elegido. <b>No lleva cajas ni los PIN de los administradores.</b> Vence en ${CFG_HORAS} horas. <b>El PIN dígaselo en persona o por llamada.</b></p>
+      <p class="nota">Lleva ${Object.keys(catalogo).length} productos, ${Object.keys(MARCAS).length} marcas, ${Object.keys(PROVS).length} proveedores y líneas, más el usuario elegido. <b>No lleva cajas ni los PIN de los administradores.</b> Para corregir pesos, vaciar o guardar repetidas, ese teléfono le pedirá un código que usted da desde <b>Autorizar operador</b>. Vence en ${CFG_HORAS} horas. <b>El PIN dígaselo en persona o por llamada.</b></p>
       <details class="fc-det"><summary>Otras opciones</summary><div class="pr-bt"><button class="ed" id="ivFile">${ic("box")}Compartir como archivo</button><button class="ed" id="ivDl">${ic("box")}Descargar archivo</button></div><p class="nota">El archivo también lleva los administradores (para autorizar correcciones en ese teléfono).</p></details>`
       : `<p class="nota" style="margin-top:0">Primero cree el usuario del operador, con su nombre y un PIN.</p>`,
     botones: ops.length ? [{ t: "NUEVO OPERADOR", fn: () => hojaNuevoUsuario() }, { t: "CERRAR" }] : [{ t: "CREAR OPERADOR", cls: "verde", fn: () => hojaNuevoUsuario() }, { t: "CERRAR" }] });
@@ -4889,7 +5029,7 @@ async function leerLinkCfg() {
   const ya = usuarios.some((u) => r.us.some((x) => x.id === u.id));
   LG.innerHTML = `<div class="lg">${marcaLg()}<h1>Configurar este teléfono</h1><p class="lg-sub">Invitación de <b>${esc(r.por)}</b> para <b>${esc(r.para)}</b>.</p>
     <div class="lg-cja"><b>Se cargará</b><ul><li>${r.resumen.productos} productos · ${r.resumen.marcas} marcas · ${r.resumen.proveedores} proveedores</li><li>El usuario <b>${esc(r.para)}</b> con su PIN</li><li>Vence el ${esc(fmtHora(r.vence))}</li></ul></div>
-    ${usuarios.length ? `<p class="lg-sub" style="font-size:13px">Este teléfono ya tiene AGROSCAN. ${ya ? "Ese usuario ya estaba: se actualizará el catálogo." : "Se agrega el usuario y el catálogo; no se borra nada."}</p>` : ""}
+    ${usuarios.length ? `<p class="lg-sub" style="font-size:13px">Este teléfono ya tiene AGROSCAN. ${ya ? (usuarios.some((u) => u.activo && u.rol === "admin") ? "Ese usuario ya estaba. Se agrega lo que falte del catálogo; no se cambia lo suyo." : "Ese usuario ya estaba: se actualizan los nombres, las líneas y los vencimientos. Sus cajas no se tocan.") : "Se agrega el usuario y el catálogo; no se borra nada."}</p>` : ""}
     <button class="lg-btn" id="cfOk">CONFIGURAR ESTE TELÉFONO</button><button class="lg-btn lg-btn2" id="cfNo" style="margin-top:10px">AHORA NO</button>${pieLg}</div>`;
   $("cfOk").onclick = () => aplicarConfig(r);
   $("cfNo").onclick = () => (usuarios.length ? elegirUsuario() : pantallaInicial());
@@ -4940,7 +5080,7 @@ function pantallaPinPropio(u, alListo) {
     if (a === PIN_DEF) return (m.textContent = `Elija un PIN distinto de ${PIN_DEF}.`);
     if (/^(\d)\1+$/.test(a)) return (m.textContent = "No use el mismo número repetido (ej.: 1111).");
     if (a !== b) return (m.textContent = "Los PIN no coinciden.");
-    m.textContent = "Protegiendo PIN…"; await fijarPin(u, a); u.fallos = 0; u.bloqHasta = 0; gU();
+    if (e.target.dataset.oc) return; e.target.dataset.oc = 1; m.textContent = "Protegiendo PIN…"; await fijarPin(u, a); u.fallos = 0; u.bloqHasta = 0; gU();
     U = u; auditar("usuario", `${u.nombre} creó su PIN personal`); pinDefDe = ""; alListo();
   };
   setTimeout(() => { try { $("ppA").focus(); } catch (e) {} }, 50);
@@ -5033,6 +5173,13 @@ if (document.body.classList.contains("bloq") && !usuarios.length && LG.querySele
 })();
 
 
+
+/* ================================================================ v48 · avisos al abrir */
+if (window.__sesV && !U) { const m = LG.querySelector(".lg-sub"); if (m) m.insertAdjacentHTML("afterbegin", `<b class="ses-v" style="color:#ffd7a8;display:block">Su sesión venció (12 horas). Ingrese de nuevo.</b>`); }
+if (DANADOS.length) { const D = DANADOS.find((d) => d.k === LS), otros = DANADOS.filter((d) => d.k !== LS).length; auditar("respaldo", `Se encontró un registro dañado${D ? `: se rescataron ${D.n} cajas` : ""}`, null);
+  const espera = setInterval(() => { if (!U) return; clearInterval(espera); setTimeout(() => cuandoLibre(() => abrirHoja({ fijo: true, tipo: "dup", color: "var(--rojo)", icono: ic("alert"), titulo: "UN REGISTRO ESTABA DAÑADO", sub: D ? `Se rescataron ${D.n} caja${D.n === 1 ? "" : "s"}` : "Sus cajas están completas",
+    cuerpo: `${D ? `<p>Compare las <b>${D.n} cajas</b> con su recepción antes de seguir. Si falta alguna, restaure el último respaldo con «Combinar».</p>` : ""}${otros ? `<p>También se dañó parte del catálogo o la configuración. Revise Productos.</p>` : ""}<p class="nota">El registro original quedó aparte: puede descargarlo para intentar recuperar más.</p>`,
+    botones: [{ t: "DESCARGAR EL ORIGINAL", fn: () => descargar(new Blob([JSON.stringify(DANADOS.map(({ k, raw }) => ({ k, raw: k === LSU ? "(omitido: contiene PIN)" : raw })))], { type: "application/json" }), "agroscan_registro_danado.json") }, { t: "RESTAURAR UN RESPALDO", fn: () => pedirAdmin("Restaurar respaldo", elegirRespaldo) }, { t: "ENTENDIDO", cls: "rojo" }] })), 1200); }, 500); }
 </script>
 </body>
 </html>
